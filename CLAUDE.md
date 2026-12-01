@@ -69,7 +69,7 @@
 
 ## songs.json 현황
 
-- 434곡, 점검 스크립트 문제 0(2026-12-01). 38곡(jinse2의 14곡, Ado 24곡)은 YouTube가 길이를 주지 않아 `duration`이 없다(대결 랜덤듣기에서 빠짐, 나중에 `check-songs --write` 다시). `hookStart`는 아직 없음. `songs.sample.json`은 형식 예시(자리표시자 값)
+- 434곡, 점검 스크립트 문제 0(2026-12-01). 33곡(jinse2의 9곡, Ado 24곡)은 YouTube가 길이를 주지 않아 `duration`이 없다(대결 랜덤듣기에서 빠짐, 나중에 `check-songs --write` 다시). `hookStart`는 아직 없음. `songs.sample.json`은 형식 예시(자리표시자 값)
 - 구성: 유명 애니 OP 12, 블리치 OP·ED 15, 9Lana(쿠라나) 13(오리지널 10은 `일반곡`·`anime` 없음, 애니 ED 2, 게임 주제가 1), 2026년 애니 OP·ED 12(작품명은 사용자가 준 한국어 제목), Ado(아도) 24(`id`는 `ado-`로 시작, 작품 없는 곡은 `일반곡`, 영화·드라마 주제가는 `OST`, 원피스 필름 레드의 나머지 곡은 `삽입곡`), 최애의 아이 5·장송의 프리렌 5·식령제로 2, 여친, 빌리겠습니다 6(엔딩 크레딧은 3기 ED MV, 연애mm 필름 OP는 사용자가 단일 OP라고 확인), 나머지는 친구들이 보낸 목록(my-songs*.json, my_song2.json, mo.json, kong.json, 51.json, jinse2.json, mok1.json)을 정리한 것. 친구 곡의 `id`는 파일 값 그대로이거나 videoId 소문자
 - 꺼 둔 곡: 블리치 혜성(14분짜리 영상) 1곡
 - 플레이해 보고 이상하면 지울 곡(사용자 결정으로 켜 둠): `자유로운 천사들`(PV), `STRAIGHT JET`(DVD 예고편), `태양 가라사대 불타라 카오스`(커버 영상), `Daze`(오프닝 예고편), `해피 해피 프렌즈`(팬 손그림 영상), 긴 영상 `야주화`(MAD·AMV)·`육등성의 밤`·`노을빛이 비치는`·`Ref:rain`·`담천`, `Your Gravitation`(MAD), `후부키`(AMV), `그립`(효과음 포함 영상)

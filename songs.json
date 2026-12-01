@@ -4270,6 +4270,7 @@
     "artist": "에브리 리틀 띵",
     "artistAliases": ["EVERY LITTLE THING"],
     "type": "OP",
+    "duration": 290,
     "enabled": true
   },
   {
@@ -4281,6 +4282,7 @@
     "artist": "Eir Aoi",
     "artistAliases": ["아오이 에일"],
     "type": "ED",
+    "duration": 89,
     "enabled": true
   },
   {
@@ -4292,6 +4294,7 @@
     "artist": "LiSA",
     "artistAliases": ["리사"],
     "type": "OP",
+    "duration": 127,
     "enabled": true
   },
   {
@@ -4302,6 +4305,7 @@
     "anime": { "name": "카니발 판타즘", "aliases": [] },
     "artist": "쿠리바야시 미나미, 하시모토 미유키, 페이란, 미사토 아키, 요즈카*, 리노",
     "type": "OP",
+    "duration": 212,
     "enabled": true
   },
   {
@@ -4312,6 +4316,7 @@
     "anime": { "name": "마리아 홀릭", "aliases": [] },
     "artist": "코바야시 유우",
     "type": "OP",
+    "duration": 90,
     "enabled": true
   },
   {
