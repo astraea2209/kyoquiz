@@ -14,7 +14,7 @@
 - 테스트: `node --test` (또는 `npm test`). 의존성 설치 없음
 - 대결 서버: 로컬 `npm run server:dev`(= `npx wrangler dev`, 포트 8787. localhost에서 열면 클라이언트가 자동으로 로컬 서버를 씀), 배포 `npm run server:deploy`. wrangler는 npx로 그때그때 받아 쓰며 package.json 의존성에 넣지 않는다
 - 곡 점검: `node tools/check-songs.mjs` (또는 `npm run check-songs`). 곡마다 한 줄(정상/경고/문제)과 요약만 출력, 문제가 있으면 exit 1. `--write`는 `duration`이 없거나 2초 넘게 틀린 곡을 실제 길이로 고쳐 저장(필드 순서·형식 유지). 곡 확인은 YouTube 검색 HTML을 직접 받지 말고 이 스크립트로 한다(토큰 절약)
-- 곡 합치기: `node tools/merge-songs.mjs 친구1.json [친구2.json ...] [--into songs.json] [--write]`. 친구가 곡 관리의 "내 곡만 내보내기"로 보낸 파일에서 songs.json에 없는 videoId만 끝에 추가(기존 곡은 안 바꾸고 다른 필드만 보고, 파일끼리 중복은 앞 파일 우선, id 충돌은 videoId로 바꿈). 기본은 보기만, `--write`로 저장. 합친 뒤 `check-songs --write`
+- 곡 합치기: `node tools/merge-songs.mjs 친구1.json [친구2.json ...] [--into songs.json] [--update] [--write]`. 친구가 곡 관리의 "내 곡만 내보내기"로 보낸 파일에서 songs.json에 없는 videoId는 끝에 추가(파일끼리 중복은 앞 파일 우선, id 충돌은 videoId로 바꿈). 이미 있는 곡은 기본으로 다른 항목(기존 값 → 받은 값)만 보여 주고, `--update`를 붙이면 친구가 고친 내용을 반영한다. 이때 id·videoId·enabled와 받은 파일에 없는 항목은 그대로, 별칭(제목·가수·작품)은 바꾸지 않고 합친다(예전 파일이어도 우리가 넣은 별칭이 안 지워지는 대신 별칭 삭제는 반영 안 됨). 같은 작품·가수의 다른 곡이 있으면 표기 통일을 확인하라고 알려 준다. 기본은 보기만, `--write`로 저장. 합친 뒤 `check-songs --write`
 - git: 기본 브랜치 `main`. 작성자 정보는 이 저장소 로컬 설정에만 있다(전역 설정 없음)
 
 ## 기술 스택과 원칙
@@ -44,7 +44,7 @@
 
 ## 곡 추가 절차
 
-모든 방문자와 친구와 대결에 나오게 하려면 `songs.json`에 넣는다. 곡 관리 화면에서 등록한 곡은 그 브라우저 localStorage에만 있다. 친구가 "내 곡만 내보내기"로 보낸 파일은 3~4 대신 `node tools/merge-songs.mjs 친구.json --write`로 합치고 5부터 같다.
+모든 방문자와 친구와 대결에 나오게 하려면 `songs.json`에 넣는다. 곡 관리 화면에서 등록한 곡은 그 브라우저 localStorage에만 있다. 친구가 "내 곡만 내보내기"로 보낸 파일은 3~4 대신 `node tools/merge-songs.mjs 친구.json --write`로 합치고 5부터 같다. 친구가 기존 곡을 고쳐 보냈으면 먼저 `--write` 없이 돌려 바뀌는 내용을 보고, 괜찮으면 `--update --write`.
 
 1. 링크 정리: videoId만 뽑고(`si=` 같은 추적 파라미터는 버림), 같은 링크가 여러 번 있으면 한 번만, songs.json(origin/main 기준)에 이미 있는 videoId는 건너뛴다
    - 플레이리스트·모음 영상은 넣지 않는다. 제목이 모음처럼 보이면 넣기 전에 사용자에게 확인하고, 건너뛴 채 말하지 않는다. 사용자가 단일 곡이라고 확인하면 넣는다
@@ -101,7 +101,7 @@
   - 곡 필드: id, videoId, title(유일한 필수값), titleAliases, anime{name, aliases}(선택, 일반 노래는 필드 자체가 없음), artist·artistAliases(선택, 매우 어려움에서만 정답 항목), type(`SONG_TYPES`. 비우면 작품이 있으면 OP, 없으면 일반곡), hookStart·skipStart·skipEnd·duration(선택, 초), enabled
   - 화면에서 `song.anime`은 없을 수 있으니 `?.`로 읽는다. `duration`이 있으면 게임이 길이 측정용 음소거 로드를 건너뛴다
 - `tools/check-songs.mjs`: songs.json 점검(oEmbed로 존재·임베드 가능 여부와 채널명, watch 페이지 `lengthSeconds`로 길이, id·videoId 중복). 순수 함수는 export해 `tests/checkSongs.test.js`에서 네트워크 없이 테스트. `formatSongsJson`은 merge-songs도 쓴다
-- `tools/merge-songs.mjs`: 곡 JSON 합치기(`mergeSongLists`, `orderSongFields`, `diffFields`)
+- `tools/merge-songs.mjs`: 곡 JSON 합치기(`mergeSongLists(base, sources, {update})`, `updateSong`, `orderSongFields`, `diffFields`)
 - `tests/`: 단위 테스트 파일 23개와 도우미(`helpers.js` 가짜 플레이어·시계, `fakeTimers.js` 시계와 연동된 타이머, `roomHelpers.js` 가짜 소켓 방 환경)
 
 ### 친구와 대결(멀티플레이)
@@ -195,7 +195,7 @@
 - 등록 폼, 곡 수(전체·사용 중), 곡 찾기, JSON 내보내기(내 곡만 = `exportJson({userOnly: true})`, 전체)·가져오기, 내 곡 전부 지우기
 - 곡 길이는 `parseDurationText`(초, 분:초, 시:분:초)로 읽는다(틀린 형식이면 저장 안 함, 비우면 게임이 재서 캐시)
 - 전체 목록은 보여 주지 않고, 곡 찾기(`searchSongs`: 제목·작품·가수·각 별칭·videoId 부분 일치, 정규화는 `normalizeAnswer`)에 검색어를 넣었을 때만 최대 20곡을 사용 토글·수정·삭제 버튼과 함께 보여 준다. songs.json 곡 삭제는 그 브라우저에서만 숨겨진다
-- 수정: 폼이 수정 모드가 되어 값이 채워지고(`songToFormValues`, 길이는 `formatDurationText`) 링크 칸은 잠긴다. 저장은 `songFromForm(values, {videoId, duration}, original)`로 폼에 없는 `id`·`skipStart`·`skipEnd`와 사용 여부를 유지한 채 `store.add`(같은 videoId 교체). songs.json 곡을 고치면 그 브라우저의 사용자 곡이 되어 "내 곡만 내보내기"에 들어가고, `원래대로`(`store.revert`, 꺼 둔 상태는 유지)로 되돌린다. 모두에게 반영하려면 songs.json을 고쳐야 한다
+- 수정: 폼이 수정 모드가 되어 값이 채워지고(`songToFormValues`, 길이는 `formatDurationText`) 링크 칸은 잠긴다. 저장은 `songFromForm(values, {videoId, duration}, original)`로 폼에 없는 `id`·`skipStart`·`skipEnd`와 사용 여부를 유지한 채 `store.add`(같은 videoId 교체). songs.json 곡을 고치면 그 브라우저의 사용자 곡이 되어 "내 곡만 내보내기"에 들어가고, `원래대로`(`store.revert`, 꺼 둔 상태는 유지)로 되돌린다. 모두에게 반영하려면 songs.json을 고쳐야 한다(친구가 내보낸 파일은 `merge-songs --update`)
 - 내 곡 전부 지우기(`store.clearUserSongs`): 친구가 목록을 보낸 뒤 눌러 다음 내보내기에 이미 보낸 곡이 다시 들어가지 않게 한다. 직접 추가한 곡과 고친 songs.json 곡(원래대로 돌아감)을 지우고 사용 여부 기록도 정리. songs.json 곡 숨김은 그대로. 확인 창에서 먼저 내보내기를 안내
 
 ## 대결 프로토콜
@@ -214,7 +214,8 @@
 
 ## 검증 현황
 
-- 단위 테스트 320개 통과, 모든 JS 파일 `node --check` 통과(2026-11-28)
+- 단위 테스트 324개 통과, 모든 JS 파일 `node --check` 통과(2026-12-02)
+- `merge-songs --update`: songs.json 복사본과 가짜 친구 파일(별칭 추가·종류 변경·길이 빠짐)로 실행해 바뀐 3줄만 고쳐지고 길이는 그대로인 것 확인. 실제 친구 파일로는 아직 안 돌려 봄
 - 실제 YouTube(데스크톱 Chromium): 0초 소리 누출 없음(infoDelivery로 확인, 3초 구간은 약 3.1초 재생), 공개 전까지 오버레이가 무대 전체를 가림, controls=0이라 제목 표시줄 안 보임, 존재하지 않는 videoId의 오류 150 처리(첫 곡·cue해 둔 곡 모두), 볼륨 슬라이더와 `getVolume()` 일치, 실제 재생과 소리·영상(사용자 확인)
 - 로컬 브라우저로 확인한 기능: 개인전 전체 흐름(곡 추가~결과), 매우 어려움(점수·보너스·작품 없는 곡 2칸·△), 자동 포커스와 Enter 진행, 15초·라운드 직접 입력, 답변 시간 제한, 초성 힌트, 다시 듣기 링크, 단축키(K 패스·다음, ↑↓ 볼륨, 1~4 보기, Tab 전환), 곡 등록·찾기·수정·원래대로·내 곡 지우기, 최근 곡 기록 저장
 - 로컬 서버 + 브라우저 탭 2~3개로 확인한 대결 기능: 방 만들기·초대 링크·설정 공유, 전체듣기 5라운드(두 탭 재생 위치 일치), 탭 새로고침 뒤 토큰 복귀, 최종 순위·한 판 더·나가기, 매우 어려움, 채팅과 정답 차단, 채팅 이모지, 힌트, 상태 칩·플레이어 색, 방 설정·넘기기 투표·리액션, 게임 중 입장, 채팅 자동 포커스
@@ -234,7 +235,7 @@
 1. 곡별 `hookStart`(후렴 시작 초) 채우기. 모바일은 하기로 하면 iOS Safari 소리·재생 흐름부터
 2. 공개 페이지에서 실제 대결 한 번(넘기기·리액션·채팅·힌트·상태 칩·정답률 표시), 대결 랜덤듣기·쉬움 확인, 실기기 동기화 측정
 3. 난이도·구간 길이·별칭 매칭 다듬기. 매우 어려움: 최고 점수를 난이도별로 나눌지, 가중치·보너스·오답 기회 수 플레이 테스트
-4. 곡 등록 도구: 친구가 고친 기존 곡을 반영하는 `merge-songs --update`(지금은 다른 점만 보여 줌), 삭제·차단된 영상 정리(자동 비활성화 등), 정기 점검 방식
+4. 곡 등록 도구: 삭제·차단된 영상 정리(자동 비활성화 등), 정기 점검 방식
 5. 곡별 정답률 보기: `GET /api/stats`나 `tools/song-stats.mjs`로 정답률 낮은 곡·가수를 아무도 모르는 곡 찾기 → 별칭 보강
 6. 편의 기능 후보(2026-11-28 제안): 출제 범위 고르기(OP·ED만, 작품별, 내 곡만), 오답 제보("이것도 정답 아닌가요?"), Space 재생·R 다시듣기·H 힌트 단축키, 틀린 곡 복습, 결과 텍스트 공유, 방장 넘기기·내보내기
 7. 확장 모드: 작품명 맞추기, 서바이벌, 타임어택, 오늘의 퀴즈(날짜 시드), 점점 길어지는 듣기, 배속 모드, 팀전
