@@ -4725,5 +4725,256 @@
     "type": "OP",
     "duration": 90,
     "enabled": true
+  },
+  {
+    "id": "ado-usseewa",
+    "videoId": "Qp3b-RXtz4w",
+    "title": "웃세와",
+    "titleAliases": ["시끄러워", "우세와"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-show",
+    "videoId": "pgXpM4l_MwI",
+    "title": "Show",
+    "titleAliases": ["쇼"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-odo",
+    "videoId": "YnSW8ian29w",
+    "title": "오도",
+    "titleAliases": [],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-gira-gira",
+    "videoId": "sOiMD45QGLs",
+    "title": "기라기라",
+    "titleAliases": ["번쩍번쩍"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-shinjidai",
+    "videoId": "1FliVTcX8bQ",
+    "title": "신시대",
+    "titleAliases": ["신지다이"],
+    "anime": { "name": "원피스 필름 레드", "aliases": ["원피스", "ONE PIECE FILM RED"] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "OST",
+    "enabled": true
+  },
+  {
+    "id": "ado-tot-musica",
+    "videoId": "V9_ZpqfqHFI",
+    "title": "Tot Musica",
+    "titleAliases": ["토트 무지카"],
+    "anime": { "name": "원피스 필름 레드", "aliases": ["원피스", "ONE PIECE FILM RED"] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "삽입곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-ashura-chan",
+    "videoId": "cyq5-StPISU",
+    "title": "아슈라짱",
+    "titleAliases": ["아수라짱"],
+    "anime": { "name": "닥터 X 외과의 다이몬 미치코", "aliases": ["닥터 X"] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "OST",
+    "enabled": true
+  },
+  {
+    "id": "ado-rule",
+    "videoId": "0Z_YqhYHhpg",
+    "title": "RuLe",
+    "titleAliases": ["룰", "루루"],
+    "anime": { "name": "빌리언x스쿨", "aliases": [] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "OST",
+    "enabled": true
+  },
+  {
+    "id": "ado-kamippoina",
+    "videoId": "7i_nc5GGIsI",
+    "title": "신 같네",
+    "titleAliases": ["카밋포이"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-overdose",
+    "videoId": "sGNkT6XyQRc",
+    "title": "Overdose",
+    "titleAliases": ["오버도즈"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-bocca-della-verita",
+    "videoId": "X9aKVLPoKJk",
+    "title": "봇카 델라 베리타",
+    "titleAliases": ["붓카델라", "보카델라", "보카델라베리타"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-mondaisaku",
+    "videoId": "lZGo8jcEW2M",
+    "title": "나는 문제작",
+    "titleAliases": [],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-fukakai",
+    "videoId": "BMb5IetESGE",
+    "title": "마음이라는 이름의 불가해",
+    "titleAliases": ["마음불가해"],
+    "anime": { "name": "닥터 화이트", "aliases": [] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "OST",
+    "enabled": true
+  },
+  {
+    "id": "ado-himawari",
+    "videoId": "aOKa-5AHCtU",
+    "title": "해바라기",
+    "titleAliases": ["히마와리"],
+    "anime": { "name": "18/40 ~꿈 사랑 두 여자~", "aliases": ["두사람이라면꿈도사랑도", "꿈사랑두여자"] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "OST",
+    "enabled": true
+  },
+  {
+    "id": "ado-kaze-no-yukue",
+    "videoId": "YO-rXgQKlF8",
+    "title": "바람의 행방",
+    "titleAliases": ["카제노유쿠에"],
+    "anime": { "name": "원피스 필름 레드", "aliases": ["원피스", "ONE PIECE FILM RED"] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "삽입곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-kurakura",
+    "videoId": "W_fHWaoQwkw",
+    "title": "어질어질",
+    "titleAliases": ["쿠라쿠라"],
+    "anime": { "name": "스파이 패밀리", "aliases": ["SPY×FAMILY", "스파패"] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "OP",
+    "enabled": true
+  },
+  {
+    "id": "ado-sekai-no-tsuzuki",
+    "videoId": "b3GCfyNKeLs",
+    "title": "세계의 이어짐",
+    "titleAliases": ["세카이노츠즈키"],
+    "anime": { "name": "원피스 필름 레드", "aliases": ["원피스", "ONE PIECE FILM RED"] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "삽입곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-buriki-no-dance",
+    "videoId": "iL7uoLCbJoc",
+    "title": "양철의 댄스",
+    "titleAliases": ["부리키노댄스"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-rock-star",
+    "videoId": "hRJpiCZlLX8",
+    "title": "ROCK STAR",
+    "titleAliases": ["락스타", "록스타"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-freedom",
+    "videoId": "hgyGhu49sGc",
+    "title": "Freedom",
+    "titleAliases": ["프리덤"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-value",
+    "videoId": "5iAQF_q6FSk",
+    "title": "Value",
+    "titleAliases": ["밸류"],
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
+  },
+  {
+    "id": "ado-shinka",
+    "videoId": "Kd8gn8lqXqk",
+    "title": "신카",
+    "titleAliases": [],
+    "anime": { "name": "데블스 크레스트", "aliases": ["데몬즈 크레스트"] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "OP",
+    "enabled": true
+  },
+  {
+    "id": "ado-raven-sky",
+    "videoId": "7DBSMzbPQzc",
+    "title": "Raven Sky",
+    "titleAliases": ["레이븐 스카이"],
+    "anime": { "name": "악질경찰 도쿄", "aliases": [] },
+    "artist": "Ado",
+    "artistAliases": ["아도"],
+    "type": "OST",
+    "enabled": true
+  },
+  {
+    "id": "ado-dnd",
+    "videoId": "__qvPGatwus",
+    "title": "DND",
+    "titleAliases": ["Do Not Disturb", "방해하지마"],
+    "artist": "Ado, 쿠로미",
+    "artistAliases": ["아도"],
+    "type": "일반곡",
+    "enabled": true
   }
 ]
