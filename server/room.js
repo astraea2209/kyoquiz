@@ -63,6 +63,7 @@ export const ROOM_CONFIG = Object.freeze({
   answerCooldownMs: 1000,
   maxNicknameLength: 12,
   maxAnswerLength: 100,
+  maxRecordedAnswers: 12, // 정답 공개 때 보여 줄 한 사람의 답 수 한도(매우 어려움에서 이미 맞힌 항목을 계속 내도 끝없이 쌓이지 않게)
   maxChatLength: 100,
   chatCooldownMs: 500, // 한 사람이 채팅을 보내는 최소 간격
   chatLogSize: 50, // 새로 들어오거나 재접속한 사람에게 보내 주는 최근 채팅 수
@@ -629,6 +630,7 @@ export class Room {
         solved: new Map(), // 매우 어려움: 항목 → {points, elapsed}
         bonus: 0,
         hintUsed: false,
+        answers: [], // 이번 라운드에 낸 답 [{text, result: 'correct'|'wrong'|'already', items?}]. 정답 공개 때만 모두에게 보낸다
       });
     }
     this.round = {
@@ -838,12 +840,14 @@ export class Room {
       return;
     }
     entry.lastAnswerAt = arrivedAt;
+    const text = easy ? round.choices[key].label : key; // 공개 때 보여 줄 답(객관식은 고른 보기)
 
     if (round.items) {
       this.answerExtreme(player, entry, key, arrivedAt);
       return;
     }
     const correct = easy ? round.choices[key].correct : judgeAnswer(key, round.song, this.difficulty).correct;
+    this.recordAnswer(entry, { text, result: correct ? 'correct' : 'wrong' });
     if (correct) {
       // 점수는 공개 때 반영한다(공개 전에는 다른 사람에게 점수 변화가 보이지 않게)
       entry.status = PLAYER_STATUS.CORRECT;
@@ -865,6 +869,11 @@ export class Room {
     this.registerWrong(player, entry);
   }
 
+  /** 낸 답을 정답 공개용으로 남긴다(한 사람당 maxRecordedAnswers개까지) */
+  recordAnswer(entry, answer) {
+    if (entry.answers.length < this.config.maxRecordedAnswers) entry.answers.push(answer);
+  }
+
   registerWrong(player, entry) {
     entry.wrong++;
     const attemptsLeft = Math.max(0, this.maxWrongAttempts - entry.wrong);
@@ -883,6 +892,7 @@ export class Room {
   answerExtreme(player, entry, text, arrivedAt) {
     const round = this.round;
     const { matched, already } = judgeItems(text, round.song, entry.solved.keys());
+    this.recordAnswer(entry, matched.length ? { text, result: 'correct', items: matched } : { text, result: already.length ? 'already' : 'wrong' });
     if (!matched.length) {
       if (already.length) {
         this.sendToPlayer(player, {
@@ -1032,12 +1042,26 @@ export class Room {
     round.revealEndsAt = this.now() + this.revealMs;
     const stats = this.recordSongStats(round);
 
+    // 각자 낸 답: 공개 때만 보낸다(라운드 중에 보내면 남의 답을 베낄 수 있다). 제외된 사람은 빼고 입장 순서대로.
+    // status: correct(정답)·passed(패스)·exhausted(기회 소진)·ready(시간이 끝날 때까지 답하는 중)
+    const answers = [...round.players]
+      .filter(([, e]) => ![PLAYER_STATUS.ERROR, PLAYER_STATUS.TIMEOUT, PLAYER_STATUS.ABSENT, PLAYER_STATUS.PREPARING].includes(e.status))
+      .map(([id, e]) => ({
+        playerId: id,
+        nickname: this.players.get(id)?.nickname ?? null,
+        status: e.status,
+        hint: e.hintUsed,
+        list: e.answers,
+      }));
+
     const willContinue = this.hasNext && this.connectedMembers.length >= this.config.minPlayers;
     this.broadcast({
       type: 'reveal',
       roundId: round.id,
       ...record,
       ...(stats ? { stats } : {}),
+      answers, // history·gameOver에는 넣지 않는다
+
       song: { videoId: song.videoId, title: song.title, anime: song.anime?.name ?? null, artist: song.artist ?? null, type: song.type ?? null },
       scores: this.members.map((p) => ({ playerId: p.id, score: p.score })),
       nextVideoId: willContinue ? this.queue[0].videoId : null,

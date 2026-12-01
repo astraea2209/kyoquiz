@@ -102,7 +102,7 @@
   - 화면에서 `song.anime`은 없을 수 있으니 `?.`로 읽는다. `duration`이 있으면 게임이 길이 측정용 음소거 로드를 건너뛴다
 - `tools/check-songs.mjs`: songs.json 점검(oEmbed로 존재·임베드 가능 여부와 채널명, watch 페이지 `lengthSeconds`로 길이, id·videoId 중복). 순수 함수는 export해 `tests/checkSongs.test.js`에서 네트워크 없이 테스트. `formatSongsJson`은 merge-songs도 쓴다
 - `tools/merge-songs.mjs`: 곡 JSON 합치기(`mergeSongLists(base, sources, {update})`, `updateSong`, `orderSongFields`, `diffFields`)
-- `tests/`: 단위 테스트 파일 23개와 도우미(`helpers.js` 가짜 플레이어·시계, `fakeTimers.js` 시계와 연동된 타이머, `roomHelpers.js` 가짜 소켓 방 환경)
+- `tests/`: 단위 테스트 파일 25개와 도우미(`helpers.js` 가짜 플레이어·시계, `fakeTimers.js` 시계와 연동된 타이머, `roomHelpers.js` 가짜 소켓 방 환경)
 
 ### 친구와 대결(멀티플레이)
 
@@ -115,6 +115,7 @@
 - `js/online/config.js`: 서버 주소 결정(`?server=` → 저장값 → localhost면 로컬 서버 → `DEFAULT_SERVER_URL`), 초대 링크·WebSocket URL
 - `js/online/ui.js`: `OnlineApp` 화면 4개(입장, 대기실, 게임, 순위). `App.showScreen`을 그대로 쓰고 `js/ui.js`·`js/game.js`는 건드리지 않는다. 채팅 패널(`#on-chat`) 하나를 화면마다 `.chat-slot`으로 옮겨 쓴다. 개인전과 별개로 iframe 2개(`online-player-0/1`)를 처음 입장할 때 만든다
 - `js/online/playback.js`: `OnlinePlayback` 재생 제어(prepare→ready→go→reveal). 플레이어 2개 교대
+- `js/online/answers.js`: 정답 공개 카드 '모두의 답' 줄 만들기(`answerRows`: 서버 `reveal.answers` → 사람마다 답 칩 목록, 순수 함수)
 - `js/online/reactions.js`: 공개 중 리액션 `REACTIONS`(👍😂😮😭🔥❤️👏🤔)
 - `js/online/stickers.js`, `img/stickers/`: 채팅 이모지(그림) `STICKERS [{id, src, label}]`(지금 `question` gif, `angry` webp). 새 이모지는 그림을 넣고 목록 끝에 추가한 뒤 Pages push와 서버 배포(서버가 목록에 없는 id를 버림)
 
@@ -146,6 +147,7 @@
 - 매우 어려움: 항목 점수의 기본 점수는 각자 맞힌 시점의 속도 점수. 전부 맞혀야 '정답'으로 잠기고 정답 수에 들어간다. 일부만 맞힌 사람도 공개 때 그 점수를 받는다. 다른 사람에게는 맞힌 개수만 보인다(순위판 칩 `1/3`)
 - 힌트: 초성은 본인에게만, 다른 사람에게는 순위판 칩 `힌트`만
 - 정답 공개: `N초 뒤 다음 라운드` 카운트다운, 넘기기 투표 `다음으로 (1/3)`(접속한 전원이 누르면 바로 다음, 마지막 라운드면 `결과 보기`), 리액션 8개(한 사람당 0.4초 간격, 영상 위로 이름과 함께 떠오름, 공개 중에만, 기록 안 함)
+- 모두의 답(사용자 결정 B안, 2026-12-02): 공개 카드에 사람마다 그 라운드에 낸 답을 낸 순서대로 칩으로(정답 초록, 오답 빨강 취소선, 매우 어려움은 맞힌 항목 이름 `리사 · 가수`, 이미 맞힌 항목 회색, 패스 점선, 아무것도 안 냈으면 `입력 없음`, 힌트 주황). 낸 시각은 보여 주지 않는다(사용자 결정). 쉬움은 고른 보기의 곡 제목. 재생 오류·준비 지연·쉬는 중으로 제외된 사람은 빠진다. 공개 때만 보내므로 라운드 중에 남의 답은 안 보인다. 라운드별 기록(결과 화면)에는 넣지 않음
 - 채팅: 대기실·게임·순위 화면에서 같은 패널. 준비·시작 대기·답변 중에는 정답이 든 글(`revealsAnswer`)을 막고 본인에게 안내(입력칸에 글 복원). 0.5초 간격 제한, 100자. 😀 버튼으로 그림 이모지(정답 검사 없음). 재접속하면 최근 50개를 받는다
 - 플레이어 색: 채팅 이름·참가자 목록·순위판 이름. 순위판 칩: 정답 초록, 패스 회색, 기회 소진 빨강, 힌트 주황, 매우 어려움 진행 파랑, 재생 오류·준비 지연·쉬는 중·연결 끊김은 점선 테두리
 - 게임 중 입장: 시작한 방에도 최대 인원까지 들어올 수 있다. 진행 중인 라운드는 `쉬는 중`(`다음 라운드부터 함께해요`), 다음 `prepare`부터 0점으로 합류, 최종 순위에 들어간다. 기존 참가자에게 알림. 방장이 끊긴 채면 접속한 사람으로 방장을 다시 정한다
@@ -167,6 +169,7 @@
 - 넓은 화면에서 두 단. 시작 화면은 왼쪽 모드·게임 시작, 오른쪽 설정 카드. 게임 화면은 왼쪽 무대·답 입력·정답 공개, 오른쪽 패널(개인전 `이번 게임`: 공개된 곡 목록·정답 수·단축키 안내, 대결: 점수순 순위판과 채팅). 대기실·대결 결과·곡 관리도 왼쪽 주 내용, 오른쪽 보조
 - 영상(사용자 결정 A안): 높이는 화면 높이의 60%(낮은 창에서는 아래 340px를 남긴 높이, CSS `--stage-w`), 게임 화면 최대 폭 1440px, 옆 패널 300px. 1400×900에서 960×540
 - 영상 바로 아래 줄은 왼쪽 남은 시간·오른쪽 볼륨(`.stage-meta`), 그 아래 재생·다시듣기·힌트·패스 버튼과 답 입력칸 한 줄(`.answer-row`, 정답 공개 중에는 `answer-area`째 숨김), 남은 기회와 피드백 한 줄(`.answer-meta`). 쉬움 보기는 4칸 한 줄
+- 대결 공개 카드: 왼쪽 곡 정보(제목 줄 오른쪽에 결과 배지, 그 아래 작품·모두의 답 두 칸), 오른쪽 리액션 한 줄과 넘기기(`.reveal-info`, `.reveal-actions`). 영상 아래 남는 높이가 1400×900에서 약 190px뿐이라 카드에 줄을 더하면 넘친다
 - 채팅이 있는 옆 패널은 화면 아래 끝까지 늘어나고 채팅 목록이 남는 높이를 채운다(패널 위치는 화면별 `--side-top`, 제목·머리줄 높이를 바꾸면 같이 고칠 것)
 - 남은 시간 5초 이하면 진행 바가 붉게(`.progress.low`). `[hidden] { display: none !important }`(`.btn`의 display가 hidden을 이기던 버그 방지)
 
@@ -209,12 +212,14 @@
 - 힌트: `hint {roundId}` → 본인에게 `hint {roundId, text, parts [{key, text}]}`, 상태 스냅샷 플레이어 `hint`(이번 라운드 사용 여부, 게임 밖이면 null)
 - 채팅: `chat {text}`(100자, 공백 정리) 또는 `chat {sticker}` → 모두에게 `chat {id, playerId, nickname, text, sticker?, at}`. 입장·재접속한 연결에 `chatLog {messages}`(최근 50개, `ROOM_CONFIG.chatLogSize`). 보낸 사람에게만 `chatBlocked {reason: 'answer'|'rate'}`(막힌 채팅은 쿨다운에 넣지 않음). 클라이언트는 모르는 이모지만 있는 채팅을 건너뛴다
 - 넘기기·리액션: `skip {roundId}`(공개 중 한 표), 상태 스냅샷 플레이어 `skip`(공개 중 투표 여부, 아니면 null). `react {emoji}` → 모두에게 `reaction {playerId, emoji, at}`(목록 밖 이모지·0.4초 안의 재전송은 버림)
+- 모두의 답: `reveal.answers [{playerId, nickname, status, hint, list: [{text, result: 'correct'|'wrong'|'already', items?}]}]`(입장 순서, 제외된 사람 빼고, `status`는 `correct`·`passed`·`exhausted`·`ready`(시간이 끝날 때까지 답하던 사람)). 서버는 라운드 중 각자 낸 답을 `entry.answers`에 한 사람당 `ROOM_CONFIG.maxRecordedAnswers`(12)개까지 남기고 공개 때만 보낸다. 쿨다운에 걸린 답·빈 답은 남기지 않음. `history`·`gameOver`에는 넣지 않는다
 - 정답률: 매우 어려움 `reveal.stats {players, complete, hint, items}`(이번 라운드 포함 누적, 기록을 못 읽었으면 필드 없음). `history`·`gameOver`에는 넣지 않는다
 - `gameOver.reason`: `complete`, `no-playable`, `not-enough-players`, `playback-failed`
 
 ## 검증 현황
 
-- 단위 테스트 324개 통과, 모든 JS 파일 `node --check` 통과(2026-12-02)
+- 단위 테스트 334개 통과, 모든 JS 파일 `node --check` 통과(2026-12-02)
+- 모두의 답(2026-12-02, 로컬 `wrangler dev` + 브라우저 1탭 + Node 손님 2명, 1400×900): 공개 카드에 방장 `귀멸의 칼날`·`홍련화`(오답)·패스·힌트, 손님 2명 오답 칩, 결과 배지는 제목 줄, 카드 아래 끝 889px로 화면 안. 정답(초록) 칩·매우 어려움 항목 이름·쉬움 보기 이름은 단위 테스트로만 확인. 4명 이상이거나 답이 많으면 카드가 화면 아래로 넘칠 수 있다(목록은 9.6em까지만 늘고 그 안에서 스크롤). 서버 배포 전(공개 페이지에는 없음)
 - `merge-songs --update`: songs.json 복사본과 가짜 친구 파일(별칭 추가·종류 변경·길이 빠짐)로 실행해 바뀐 3줄만 고쳐지고 길이는 그대로인 것 확인. 실제 친구 파일로는 아직 안 돌려 봄
 - 실제 YouTube(데스크톱 Chromium): 0초 소리 누출 없음(infoDelivery로 확인, 3초 구간은 약 3.1초 재생), 공개 전까지 오버레이가 무대 전체를 가림, controls=0이라 제목 표시줄 안 보임, 존재하지 않는 videoId의 오류 150 처리(첫 곡·cue해 둔 곡 모두), 볼륨 슬라이더와 `getVolume()` 일치, 실제 재생과 소리·영상(사용자 확인)
 - 로컬 브라우저로 확인한 기능: 개인전 전체 흐름(곡 추가~결과), 매우 어려움(점수·보너스·작품 없는 곡 2칸·△), 자동 포커스와 Enter 진행, 15초·라운드 직접 입력, 답변 시간 제한, 초성 힌트, 다시 듣기 링크, 단축키(K 패스·다음, ↑↓ 볼륨, 1~4 보기, Tab 전환), 곡 등록·찾기·수정·원래대로·내 곡 지우기, 최근 곡 기록 저장

@@ -556,6 +556,32 @@ textarea { min-height: 100px; margin: 8px 0; resize: vertical; }
 .reveal-result.ok { color: var(--ok); background: var(--ok-soft); }
 .reveal-result.bad { color: var(--bad); background: var(--bad-soft); }
 #reveal-anime, #on-reveal-anime { color: var(--muted); }
+/* 대결 공개 카드 '모두의 답': 사람마다 한 줄, 낸 답을 칩으로. 사람이 많으면 이 칸만 스크롤 */
+.reveal-answers { list-style: none; margin: 10px 0 2px; padding: 8px 0 0; border-top: 1px solid var(--line-soft); display: grid; gap: 5px; max-height: 9.6em; overflow-y: auto; }
+.reveal-answers li { display: flex; align-items: baseline; gap: 10px; font-size: 0.88rem; }
+.reveal-answers .ra-name { flex: none; width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.reveal-answers li.me .ra-name::after { content: ' (나)'; color: var(--muted); font-weight: 500; }
+.reveal-answers .ra-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+/* 넓은 화면: 영상을 키운 화면에서 공개 카드가 아래로 넘치지 않게
+   - 결과 배지를 곡 제목 오른쪽 같은 줄로 올리고(왼쪽 칸 높이를 아낌)
+   - 모두의 답은 왼쪽 칸에 두 칸으로(오른쪽 리액션·넘기기 칸 높이 안에 들어가게) */
+@media (min-width: 1000px) {
+  #on-reveal .reveal-info { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+  #on-reveal .reveal-info > * { flex-basis: 100%; }
+  #on-reveal .reveal-info > h2 { order: -1; flex-basis: auto; margin-top: 0; }
+  #on-reveal .reveal-info > .reveal-result { flex-basis: auto; margin: 0; }
+  #on-reveal .reveal-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .reveal-answers .ra-name { width: 5em; }
+  #on-reveal { padding: 14px 18px; margin-top: 10px; }
+  #on-reveal h2 { margin-top: 6px; font-size: 1.45rem; }
+}
+.ans-chip { padding: 1px 8px; border-radius: 7px; background: var(--panel-2); color: #cdd2e3; overflow-wrap: anywhere; }
+.ans-chip.correct { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.ans-chip.wrong { background: var(--bad-soft); color: #ff9aa5; text-decoration: line-through; text-decoration-color: rgba(255, 107, 122, 0.7); }
+.ans-chip.already { color: var(--muted); }
+.ans-chip.pass { background: transparent; border: 1px dashed var(--line-strong); color: var(--muted); }
+.ans-chip.none { background: transparent; color: var(--faint); padding-left: 0; }
+.ans-chip.hint { background: var(--warn-soft); color: var(--warn); font-size: 0.8rem; }
 /* 넓은 화면: 개인전 공개 카드는 곡 정보 왼쪽, 다음 곡 버튼 오른쪽(화면 아래로 넘치지 않게) */
 @media (min-width: 1000px) {
   #reveal { display: grid; grid-template-columns: minmax(0, 1fr) 240px; column-gap: 20px; align-items: center; }

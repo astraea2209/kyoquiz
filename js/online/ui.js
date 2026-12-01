@@ -9,6 +9,7 @@ import { buildInviteLink, resolveServerUrl, roomsUrl, webSocketUrl } from './con
 import { ClockSync } from './net.js';
 import { OnlinePlayback, PLAYBACK_STAGE } from './playback.js';
 import { REACTIONS } from './reactions.js';
+import { answerRows } from './answers.js';
 import { STICKERS, stickerById } from './stickers.js';
 import { CHAT_LIMITS, OnlineSession, playerColor } from './session.js';
 import { handleGameKey } from '../hotkeys.js';
@@ -759,6 +760,8 @@ export class OnlineApp {
           el('h2', { id: 'on-reveal-title' }),
           el('p', { id: 'on-reveal-anime' }),
           el('p', { class: 'sub', id: 'on-reveal-stats' }),
+          // 모두의 답(공개 때 서버가 보내 준 각자 낸 답)
+          el('ul', { class: 'reveal-answers', id: 'on-reveal-answers', 'aria-label': '모두의 답', hidden: true }),
           el('p', { class: 'sub', id: 'on-reveal-excluded' }),
         ),
         el(
@@ -1015,6 +1018,12 @@ export class OnlineApp {
       const statsText = r.items ? formatStatsSummary(r.stats) : '';
       $('#on-reveal-stats').textContent = statsText;
       $('#on-reveal-stats').hidden = !statsText;
+      // 모두의 답: 공개 메시지마다 한 번만 그린다(0.2초마다 다시 그리지 않게).
+      // roundId가 아니라 메시지 자체로 비교한다(한 판 더 하면 roundId가 다시 1부터라 지난 판 목록이 남는다)
+      if (this.renderedAnswersReveal !== r) {
+        this.renderedAnswersReveal = r;
+        this.renderRevealAnswers(r);
+      }
       const names = new Map(room.players.map((p) => [p.id, p.nickname]));
       $('#on-reveal-excluded').textContent = r.excluded?.length
         ? `제외된 사람: ${r.excluded.map((e) => `${names.get(e.playerId) ?? '?'}(${STATUS_CHIP[e.reason] ?? e.reason})`).join(', ')}`
@@ -1034,6 +1043,23 @@ export class OnlineApp {
     } else {
       $('#on-reaction-layer').replaceChildren();
     }
+  }
+
+  /** 정답 공개 카드의 '모두의 답': 사람마다 낸 답을 순서대로(정답 초록, 오답 빨강 취소선, 패스·입력 없음 회색) */
+  renderRevealAnswers(reveal) {
+    const rows = answerRows(reveal.answers, this.session?.you);
+    const list = $('#on-reveal-answers');
+    list.hidden = !rows.length;
+    list.replaceChildren(
+      ...rows.map((row) =>
+        el(
+          'li',
+          { class: row.me ? 'me' : '' },
+          el('span', { class: 'ra-name', text: row.nickname, style: `color: ${playerColor(row.playerId)}` }),
+          el('span', { class: 'ra-chips' }, ...row.chips.map((chip) => el('span', { class: `ans-chip ${chip.kind}`, text: chip.text }))),
+        ),
+      ),
+    );
   }
 
   /** 매우 어려움 항목 칸: 맞힌 항목은 답(공개 전에는 맞힌 표시와 점수), 공개 후에는 모든 정답 */
