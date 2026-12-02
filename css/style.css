@@ -577,7 +577,7 @@ textarea { min-height: 100px; margin: 8px 0; resize: vertical; }
 }
 .ans-chip { padding: 1px 8px; border-radius: 7px; background: var(--panel-2); color: #cdd2e3; overflow-wrap: anywhere; }
 .ans-chip.correct { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
-.ans-chip.wrong { background: var(--bad-soft); color: #ff9aa5; text-decoration: line-through; text-decoration-color: rgba(255, 107, 122, 0.7); }
+.ans-chip.wrong { background: var(--bad-soft); color: #ff9aa5; }
 .ans-chip.already { color: var(--muted); }
 .ans-chip.pass { background: transparent; border: 1px dashed var(--line-strong); color: var(--muted); }
 .ans-chip.none { background: transparent; color: var(--faint); padding-left: 0; }
