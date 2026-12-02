@@ -4328,6 +4328,7 @@
     "artist": "안젤라",
     "artistAliases": ["ANGELA"],
     "type": "OP",
+    "duration": 95,
     "enabled": true
   },
   {
@@ -4338,6 +4339,7 @@
     "anime": { "name": "아카메가 벤다", "aliases": ["아카메"] },
     "artist": "아마미야 소라",
     "type": "OP",
+    "duration": 91,
     "enabled": true
   },
   {
@@ -4348,6 +4350,7 @@
     "anime": { "name": "아카메가 벤다", "aliases": ["아카메"] },
     "artist": "마야마 리카",
     "type": "OP",
+    "duration": 90,
     "enabled": true
   },
   {
@@ -4358,6 +4361,7 @@
     "anime": { "name": "기교소녀는 상처받지 않아", "aliases": ["기교소녀"] },
     "artist": "야야, 이로리, 코무라사키",
     "type": "ED",
+    "duration": 90,
     "enabled": true
   },
   {
@@ -4369,6 +4373,7 @@
     "artist": "드림",
     "artistAliases": ["DREAM"],
     "type": "OP",
+    "duration": 89,
     "enabled": true
   },
   {
@@ -4379,6 +4384,7 @@
     "anime": { "name": "변변찮은 마술강사와 금기교전", "aliases": ["변마금"] },
     "artist": "스즈키 코노미",
     "type": "OP",
+    "duration": 90,
     "enabled": true
   },
   {
@@ -4389,6 +4395,7 @@
     "anime": { "name": "샤먼킹", "aliases": [] },
     "artist": "하야시바라 메구미",
     "type": "OP",
+    "duration": 95,
     "enabled": true
   },
   {
@@ -4400,6 +4407,7 @@
     "artist": "Reona",
     "artistAliases": ["레오나"],
     "type": "ED",
+    "duration": 94,
     "enabled": true
   },
   {
@@ -4411,6 +4419,7 @@
     "artist": "ClariS",
     "artistAliases": ["클라리스"],
     "type": "OP",
+    "duration": 230,
     "enabled": true
   },
   {
@@ -4446,7 +4455,7 @@
     "artistAliases": ["롱맨"],
     "type": "OP",
     "hookStart": 30,
-    "duration": 90,
+    "duration": 95,
     "enabled": true
   },
   {
@@ -4739,6 +4748,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 203,
     "enabled": true
   },
   {
@@ -4749,6 +4759,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 189,
     "enabled": true
   },
   {
@@ -4759,6 +4770,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 209,
     "enabled": true
   },
   {
@@ -4769,6 +4781,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 277,
     "enabled": true
   },
   {
@@ -4780,6 +4793,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "OST",
+    "duration": 237,
     "enabled": true
   },
   {
@@ -4791,6 +4805,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "삽입곡",
+    "duration": 201,
     "enabled": true
   },
   {
@@ -4802,6 +4817,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "OST",
+    "duration": 198,
     "enabled": true
   },
   {
@@ -4813,6 +4829,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "OST",
+    "duration": 198,
     "enabled": true
   },
   {
@@ -4823,6 +4840,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 204,
     "enabled": true
   },
   {
@@ -4833,6 +4851,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 193,
     "enabled": true
   },
   {
@@ -4843,6 +4862,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 200,
     "enabled": true
   },
   {
@@ -4853,6 +4873,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 195,
     "enabled": true
   },
   {
@@ -4864,6 +4885,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "OST",
+    "duration": 270,
     "enabled": true
   },
   {
@@ -4875,6 +4897,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "OST",
+    "duration": 258,
     "enabled": true
   },
   {
@@ -4886,6 +4909,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "삽입곡",
+    "duration": 287,
     "enabled": true
   },
   {
@@ -4897,6 +4921,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "OP",
+    "duration": 190,
     "enabled": true
   },
   {
@@ -4908,6 +4933,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "삽입곡",
+    "duration": 295,
     "enabled": true
   },
   {
@@ -4918,6 +4944,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 202,
     "enabled": true
   },
   {
@@ -4928,6 +4955,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 231,
     "enabled": true
   },
   {
@@ -4938,6 +4966,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 181,
     "enabled": true
   },
   {
@@ -4948,6 +4977,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 192,
     "enabled": true
   },
   {
@@ -4959,6 +4989,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "OP",
+    "duration": 206,
     "enabled": true
   },
   {
@@ -4970,6 +5001,7 @@
     "artist": "Ado",
     "artistAliases": ["아도"],
     "type": "OST",
+    "duration": 252,
     "enabled": true
   },
   {
@@ -4980,6 +5012,7 @@
     "artist": "Ado, 쿠로미",
     "artistAliases": ["아도"],
     "type": "일반곡",
+    "duration": 188,
     "enabled": true
   }
 ]
