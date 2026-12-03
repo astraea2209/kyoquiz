@@ -212,24 +212,19 @@ test('오답: 비공개 결과만 본인에게, 3번 소진하면 본인만 잠�
   assert.deepEqual(env.correctNames(env.last('b', 'reveal')), ['b']);
 });
 
-test('답 도배 제한: 플레이어당 1초 간격, 제한된 시도는 기회를 깎지 않는다', () => {
+test('답 간격 제한 없음: 연달아 낸 답도 바로 판정한다', () => {
   const env = createEnv();
   env.joinAll('a', 'b');
   env.begin();
   env.answer('a', 'x1');
-  env.timers.advance(400);
   env.answer('a', 'x2');
-  assert.equal(env.last('a', 'rateLimited').retryAfterMs, 600);
-  assert.equal(env.msgs('a', 'answerResult').length, 1);
-  env.answer('b', 'y1'); // 다른 사람은 따로 센다
-  assert.equal(env.msgs('b', 'rateLimited').length, 0);
-  env.timers.advance(600);
-  env.answer('a', 'x3');
   assert.equal(env.msgs('a', 'answerResult').length, 2);
   assert.equal(env.last('a', 'answerResult').attemptsLeft, 1);
+  env.answer('a', env.correctText());
+  assert.equal(env.last('a', 'answerResult').correct, true);
 });
 
-test('빈 답·너무 긴 답은 무시(기회와 간격에 영향 없음)', () => {
+test('빈 답·너무 긴 답은 무시(기회에 영향 없음)', () => {
   const env = createEnv();
   env.joinAll('a', 'b');
   env.begin();
@@ -238,7 +233,6 @@ test('빈 답·너무 긴 답은 무시(기회와 간격에 영향 없음)', () 
   env.send('a', { type: 'answer', roundId: 1 });
   env.answer('a', '진짜 오답');
   assert.equal(env.msgs('a', 'answerResult').length, 1);
-  assert.equal(env.msgs('a', 'rateLimited').length, 0);
 });
 
 test('패스: 본인만 잠기고 다른 사람은 계속, 전원 포기하면 정답 공개', () => {

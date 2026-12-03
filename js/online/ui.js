@@ -581,7 +581,12 @@ export class OnlineApp {
           ),
           el('h2', {}, '설정 ', el('span', { id: 'on-settings-note', class: 'sub' })),
           el('div', { class: 'settings', id: 'on-settings' }, ...groups, this.volumeRow()),
-          el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn primary big', id: 'on-start', text: '게임 시작', onclick: () => this.session?.start() })),
+          el(
+            'div',
+            { class: 'actions' },
+            el('button', { type: 'button', class: 'btn primary big', id: 'on-start', text: '게임 시작', onclick: () => this.session?.start() }),
+            this.spectateButton('on-spectate-lobby'),
+          ),
           el('p', { class: 'status', id: 'on-lobby-hint' }),
         ),
         el(
@@ -593,6 +598,26 @@ export class OnlineApp {
         ),
       ),
     );
+  }
+
+  /** 관전·플레이 전환 버튼(대기실·게임 화면) */
+  spectateButton(id) {
+    return el('button', {
+      type: 'button',
+      class: 'btn small spectate-btn',
+      id,
+      title: '관전 중에는 답하지 않고 노래만 들어요. 패스와 넘기기(다음으로)가 자동으로 눌려요. 언제든 다시 바꿀 수 있어요',
+      onclick: () => this.session?.setSpectator(!this.session.spectating),
+    });
+  }
+
+  /** 관전 버튼 글자와 눌림 상태 */
+  renderSpectateButton(id) {
+    const btn = $(`#${id}`);
+    const on = !!this.session?.spectating;
+    btn.textContent = on ? '🎮 플레이하기' : '👀 관전하기';
+    btn.setAttribute('aria-pressed', String(on));
+    btn.classList.toggle('on', on);
   }
 
   /** 라운드 수 직접 입력(1~100). 입력을 마치면 방장 설정으로 보낸다 */
@@ -640,10 +665,12 @@ export class OnlineApp {
             el('span', { class: 'name', text: p.nickname, style: `color: ${playerColor(p.id)}` }),
             p.isHost ? el('span', { class: 'chip host', text: '방장' }) : '',
             p.id === s.you ? el('span', { class: 'chip me', text: '나' }) : '',
+            p.spectator ? el('span', { class: 'chip st-watch', text: '관전' }) : '',
             p.connected ? '' : el('span', { class: 'chip', text: '연결 끊김' }),
           ),
         ),
     );
+    this.renderSpectateButton('on-spectate-lobby');
     const isHost = s.isHost;
     $('#on-settings-note').textContent = isHost ? '' : '(방장이 정합니다)';
     const full = room.settings.mode === MODE.FULL;
@@ -683,6 +710,7 @@ export class OnlineApp {
         el('span', { id: 'on-round-label', class: 'pill' }),
         el('span', { id: 'on-mode-label', class: 'pill muted' }),
         el('span', { id: 'on-score-label', class: 'score' }),
+        this.spectateButton('on-spectate'),
         el('button', { type: 'button', class: 'btn small ghost', id: 'on-quit', text: '나가기', onclick: () => this.leave({ ask: true }) }),
       ),
       el('div', { class: 'game-layout' }, this.buildGameMain(), this.buildGameSide()),
@@ -848,6 +876,7 @@ export class OnlineApp {
       const left = s.countdownSeconds();
       return left ? `${left}` : '시작!';
     }
+    if (s.spectating && status === 'ready') return stage === PLAYBACK_STAGE.STOPPED ? '관전 중 — 구간이 끝났어요' : '관전 중 — 노래를 감상하세요';
     if (stage === PLAYBACK_STAGE.STOPPED) return '구간이 끝났어요. 답을 입력하세요';
     return '재생 중';
   }
@@ -860,8 +889,8 @@ export class OnlineApp {
       return { text: `${head} · ${Number(s.myCorrect.elapsed).toFixed(1)}초 — 다른 사람을 기다리는 중…`, kind: 'ok' };
     }
     if (status === 'exhausted') return { text: '기회를 모두 썼어요. 다른 사람을 기다리는 중…', kind: 'bad' };
+    if (s.spectating) return { text: '관전 중이에요. 답하려면 위의 "플레이하기"를 누르세요(이번 라운드가 아직 진행 중이면 바로 답할 수 있어요).', kind: '' };
     if (status === 'passed') return { text: '패스했어요. 다른 사람을 기다리는 중…', kind: '' };
-    if (s.feedback === 'rate') return { text: '너무 빨라요. 1초 뒤에 다시 제출해 주세요.', kind: 'bad' };
     if (s.feedback === 'wrong') return { text: `틀렸어요. 남은 기회 ${s.attemptsLeft}번`, kind: 'bad' };
     if (s.feedback === 'partial' && s.lastGain?.items) {
       const left = (s.round?.items ?? []).filter((key) => !s.solved.has(key));
@@ -885,6 +914,7 @@ export class OnlineApp {
         .filter(Boolean)
         .join(' · ');
       $('#on-score-label').textContent = `${s.me?.score ?? 0}점`;
+      this.renderSpectateButton('on-spectate');
       $('#on-overlay').classList.remove('hidden');
       $('#on-eq').classList.remove('on');
       $('#on-overlay-text').textContent = '다음 라운드부터 함께해요';
@@ -912,6 +942,7 @@ export class OnlineApp {
       .filter(Boolean)
       .join(' · ');
     $('#on-score-label').textContent = `${s.me?.score ?? 0}점`;
+    this.renderSpectateButton('on-spectate');
 
     // 플레이어·오버레이(공개 전에는 영상을 가린다. iframe title 보호를 위해 inert)
     for (let i = 0; i < 2; i++) {
@@ -1034,7 +1065,11 @@ export class OnlineApp {
       const { votes, total, mine } = s.skipVotes();
       const skip = $('#on-skip');
       skip.disabled = mine;
-      skip.textContent = mine ? `모두 기다리는 중 (${votes}/${total})` : `${r.hasNext ? '다음으로' : '결과 보기'} (K) · ${votes}/${total}`;
+      skip.textContent = s.spectating
+        ? `관전 중 · 자동으로 넘김 (${votes}/${total})`
+        : mine
+          ? `모두 기다리는 중 (${votes}/${total})`
+          : `${r.hasNext ? '다음으로' : '결과 보기'} (K) · ${votes}/${total}`;
       // 공개되는 순간 채팅 입력칸에 포커스(바로 채팅). 넘기기 투표는 버튼 클릭 또는 Esc → K
       if (this.revealFocusedRound !== r.roundId) {
         this.revealFocusedRound = r.roundId;
@@ -1113,6 +1148,7 @@ export class OnlineApp {
             { class: `${p.id === s.you ? 'me' : ''} ${winner ? 'winner' : ''}`.trim() },
             el('span', { class: 'name', text: p.nickname, style: `color: ${playerColor(p.id)}` }),
             chip ? el('span', { class: `chip ${chipClass}`.trim(), text: chip }) : '',
+            p.spectator ? el('span', { class: 'chip st-watch', text: '관전', title: '노래만 감상하는 중(패스·넘기기 자동)' }) : '',
             p.hint ? el('span', { class: 'chip st-hint', text: '힌트' }) : '',
             el('span', { class: 'pts', text: `${p.score}점` }),
           );

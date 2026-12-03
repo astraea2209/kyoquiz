@@ -5,7 +5,6 @@ import { PLAYER_STATUS, ROOM_PHASE } from '../server/room.js';
 import { makeSong } from './helpers.js';
 import { createEnv } from './roomHelpers.js';
 
-const COOLDOWN = 1000; // 같은 사람이 다시 답할 수 있는 간격(ROOM_CONFIG.answerCooldownMs)
 
 test('공개 때 각자 낸 답을 순서대로 보낸다(정답·오답·패스, 입장 순서)', () => {
   const env = createEnv();
@@ -14,7 +13,6 @@ test('공개 때 각자 낸 답을 순서대로 보낸다(정답·오답·패스
   const title = env.correctText();
   env.answer('a', '틀린 답');
   env.answer('b', '모르겠다');
-  env.timers.advance(COOLDOWN);
   env.answer('a', title);
   // 공개 전에는 남의 답이 가지 않는다
   assert.ok(!JSON.stringify(env.msgs('a')).includes('모르겠다'));
@@ -31,18 +29,18 @@ test('공개 때 각자 낸 답을 순서대로 보낸다(정답·오답·패스
   assert.equal(env.room.history.at(-1).answers, undefined);
 });
 
-test('너무 빨리 다시 낸 답(쿨다운)·빈 답은 기록하지 않고, 시간이 끝날 때 답하던 사람은 ready', () => {
+test('빈 답은 기록하지 않고 연달아 낸 답은 모두 남기며, 시간이 끝날 때 답하던 사람은 ready', () => {
   const env = createEnv();
   env.joinAll('a', 'b');
   env.begin();
   env.answer('a', '하나');
-  env.answer('a', '둘'); // 쿨다운 안이라 무시
+  env.answer('a', '둘'); // 간격 제한 없음
   env.answer('a', '   ');
   env.timers.advance(env.prepare('a').answerWindow * 1000); // 답변 시간 끝
   assert.equal(env.room.phase, ROOM_PHASE.REVEALED);
   const answers = env.last('a', 'reveal').answers;
   assert.deepEqual(answers.map((a) => [a.nickname, a.status, a.list.map((x) => x.text)]), [
-    ['a', PLAYER_STATUS.READY, ['하나']],
+    ['a', PLAYER_STATUS.READY, ['하나', '둘']],
     ['b', PLAYER_STATUS.READY, []],
   ]);
 });
@@ -54,7 +52,6 @@ test('기회를 다 쓴 사람은 exhausted, 힌트를 봤으면 hint', () => {
   env.send('b', { type: 'hint', roundId: env.round().id });
   for (const text of ['가', '나', '다']) {
     env.answer('b', text);
-    env.timers.advance(COOLDOWN);
   }
   env.passRest();
   const b = env.last('a', 'reveal').answers.find((x) => x.nickname === 'b');
@@ -73,7 +70,6 @@ test('쉬움: 고른 보기의 곡 제목을 답으로 보여 준다', () => {
   const wrong = choices.findIndex((_, i) => i !== correct);
   const choose = (conn, choice) => env.send(conn, { type: 'answer', roundId: env.round().id, choice });
   choose('a', wrong);
-  env.timers.advance(COOLDOWN);
   choose('a', correct);
   env.passRest();
   const a = env.last('b', 'reveal').answers.find((x) => x.nickname === 'a');
@@ -88,9 +84,7 @@ test('매우 어려움: 맞힌 항목·이미 맞힌 항목·오답을 구분한
   env.begin();
   const song = env.round().song;
   env.answer('b', song.artist);
-  env.timers.advance(COOLDOWN);
   env.answer('b', song.artist); // 이미 맞힌 항목
-  env.timers.advance(COOLDOWN);
   env.answer('b', '전혀 다른 답');
   env.passRest();
   const b = env.last('a', 'reveal').answers.find((x) => x.nickname === 'b');
@@ -108,7 +102,6 @@ test('한 사람의 답은 maxRecordedAnswers개까지만 남긴다', () => {
   env.begin();
   for (const text of ['가', '나', '다']) {
     env.answer('a', text);
-    env.timers.advance(COOLDOWN);
   }
   env.passRest();
   const a = env.last('a', 'reveal').answers.find((x) => x.nickname === 'a');

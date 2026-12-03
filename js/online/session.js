@@ -43,7 +43,7 @@ export class OnlineSession {
     this.maxAttempts = SCORING.maxWrongAttempts;
     this.solved = new Map(); // 매우 어려움: 내가 맞힌 항목 → 점수
     this.lastGain = null; // 매우 어려움: 방금 맞힌 {items, points} 또는 이미 맞힌 {already}
-    this.feedback = null; // 'correct' | 'partial' | 'already' | 'wrong' | 'rate' | null
+    this.feedback = null; // 'correct' | 'partial' | 'already' | 'wrong' | null
     this.wrongChoices = new Set(); // 객관식에서 이미 틀린 보기 번호
     this.lastChoice = null;
     this.hint = null; // 이번 라운드에 받은 초성 힌트 [{key, text}]
@@ -60,6 +60,8 @@ export class OnlineSession {
 
     this.offMessage = connection.on('message', (m) => this.handle(m));
     this.offStatus = connection.on('status', () => this.emit('change'));
+    // 정답 공개 중 영상이 끝까지 재생되면 넘기기에 투표한다(관전 중이어도 실제 표를 보낸다)
+    this.offVideoEnd = playback.onVideoEnd?.(() => this.skip({ auto: true }));
   }
 
   on(type, fn) {
@@ -123,9 +125,6 @@ export class OnlineSession {
       case 'hint':
         // parts: [{key, text}](매우 어려움은 제목·가수·작품명). 예전 서버는 text(제목)만 보낸다
         if (this.round?.roundId === message.roundId) this.hint = Array.isArray(message.parts) ? message.parts : [{ key: 'title', text: message.text }];
-        break;
-      case 'rateLimited':
-        if (this.round?.roundId === message.roundId) this.setFeedback('rate');
         break;
       case 'reveal':
         if (this.round?.roundId === message.roundId) this.reveal = message;
@@ -218,9 +217,14 @@ export class OnlineSession {
     return this.room?.phase ?? null;
   }
 
-  /** 지금 정답을 낼 수 있는지(시작 신호 시각이 지났고, 공개 전이고, 나는 정답·포기·소진·제외되지 않음) */
+  /** 관전 중인지(서버 state 기준) */
+  get spectating() {
+    return !!this.me?.spectator;
+  }
+
+  /** 지금 정답을 낼 수 있는지(시작 신호 시각이 지났고, 공개 전이고, 나는 정답·포기·소진·제외·관전 중이 아님) */
   get canAnswer() {
-    if (!this.round || this.reveal || !this.go || this.myCorrect) return false;
+    if (!this.round || this.reveal || !this.go || this.myCorrect || this.spectating) return false;
     if (this.clock.serverNow() < this.go.startAt) return false;
     return this.me?.status === 'ready';
   }
@@ -314,9 +318,13 @@ export class OnlineSession {
     return this.send({ type: 'pass', roundId: this.round.roundId });
   }
 
-  /** 정답 공개 중 넘기기 투표(전원이 누르면 바로 다음 라운드) */
-  skip() {
-    if (this.phase !== 'revealed' || !this.reveal || this.skipVotes().mine) return false;
+  /**
+   * 정답 공개 중 넘기기 투표(전원이 누르면 바로 다음 라운드).
+   * 관전 중이면 서버가 투표한 것으로 보지만(skip 표시), 영상 끝 자동 넘기기(auto)는 실제 표를 보낸다(모두 관전 중일 때 넘어가게)
+   */
+  skip({ auto = false } = {}) {
+    if (this.phase !== 'revealed' || !this.reveal || this.skipRequested) return false;
+    if (this.me?.skip && !(auto && this.spectating)) return false;
     if (!this.send({ type: 'skip', roundId: this.reveal.roundId })) return false;
     this.skipRequested = true;
     this.emit('change');
@@ -364,6 +372,11 @@ export class OnlineSession {
     return 'sent';
   }
 
+  /** 관전(true)·플레이(false) 전환. 어느 화면에서나 되고 서버 state로 반영된다 */
+  setSpectator(on) {
+    return this.send({ type: 'spectate', on: !!on });
+  }
+
   leave() {
     this.send({ type: 'leave' });
     this.playback.stop();
@@ -373,6 +386,7 @@ export class OnlineSession {
   dispose() {
     this.offMessage?.();
     this.offStatus?.();
+    this.offVideoEnd?.();
     this.listeners.change.clear();
     this.listeners.notice.clear();
     this.listeners.error.clear();

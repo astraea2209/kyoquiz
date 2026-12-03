@@ -10,8 +10,11 @@
 // 매우 어려움: 제목·가수·작품명(곡에 있는 항목)을 각자 맞힌 시점의 속도 점수로 나눠 받고, 전부 맞혀야 '정답'으로 잠긴다.
 // 일부만 맞힌 사람도 공개 때 그 점수를 받는다. 다른 사람에게는 맞힌 항목 개수(solved)만 보인다.
 //
-// 클라이언트 → 서버: join, settings, start, ready, answer, pass, hint, playerError, chat, skip, react, ping, leave
-// 서버 → 클라이언트: joined, state, prepare, go, locked, answerResult, rateLimited, reveal, gameOver, notice, error, pong, kicked,
+// 관전: spectate {on}으로 언제든 관전·플레이를 오간다. 관전 중에는 답·힌트를 받지 않고, 라운드 종료와 넘기기 투표에서
+// 패스·투표한 사람처럼 센다(소리는 똑같이 듣는다). 다시 플레이로 바꾸면 진행 중인 라운드에서 아직 답할 수 있으면 바로 답한다.
+//
+// 클라이언트 → 서버: join, settings, start, ready, answer, pass, hint, playerError, chat, skip, react, spectate, ping, leave
+// 서버 → 클라이언트: joined, state, prepare, go, locked, answerResult, reveal, gameOver, notice, error, pong, kicked,
 //                   hint, chat, chatLog, chatBlocked, reaction
 // 정답 공개: 방에서 정한 시간(settings.revealTime) 동안. 접속한 사람 전원이 넘기기(skip)에 투표하면 바로 다음 라운드.
 // 리액션: 정답 공개 중에만 REACTIONS의 이모지를 보낼 수 있고 모두에게 그대로 전달한다(기록하지 않음).
@@ -60,7 +63,6 @@ export const ROOM_CONFIG = Object.freeze({
   readyTimeoutMs: 10000,
   maxSongReplacements: 3, // 한 라운드에서 재생 못 한 곡을 바꾸는 최대 횟수(넘으면 게임을 멈춘다. 재생이 안 되는 환경에서 곡을 다 써 버리지 않게)
   reconnectGraceMs: 60000,
-  answerCooldownMs: 1000,
   maxNicknameLength: 12,
   maxAnswerLength: 100,
   maxRecordedAnswers: 12, // 정답 공개 때 보여 줄 한 사람의 답 수 한도(매우 어려움에서 이미 맞힌 항목을 계속 내도 끝없이 쌓이지 않게)
@@ -216,6 +218,8 @@ export class Room {
         return this.onSkip(player, message);
       case 'react':
         return this.onReact(player, message);
+      case 'spectate':
+        return this.onSpectate(player, message);
       case 'leave':
         return this.removePlayer(player);
       default:
@@ -296,8 +300,9 @@ export class Room {
           solved: round?.items && this.isInGame ? (round.players.get(p.id)?.solved.size ?? 0) : null,
           // 이번 라운드에 초성 힌트를 봤는지(힌트 내용은 본인에게만 보낸다)
           hint: round && this.isInGame ? !!round.players.get(p.id)?.hintUsed : null,
-          // 정답 공개 중 넘기기에 투표했는지
-          skip: round && this.phase === ROOM_PHASE.REVEALED ? round.skipVotes.has(p.id) : null,
+          // 정답 공개 중 넘기기에 투표했는지(관전 중이면 투표한 것으로 본다)
+          skip: round && this.phase === ROOM_PHASE.REVEALED ? round.skipVotes.has(p.id) || p.spectator : null,
+          spectator: p.spectator,
         })),
       round: round && this.isInGame ? { id: round.id, index: this.roundIndex, total: this.totalRounds } : null,
     };
@@ -389,6 +394,7 @@ export class Room {
       correct: 0,
       lastChatAt: null,
       lastReactionAt: null,
+      spectator: false, // 관전 중(한 판 더·재접속해도 유지)
     };
     this.players.set(player.id, player);
     this.connToPlayer.set(connId, player.id);
@@ -622,7 +628,6 @@ export class Room {
         status: p.connected ? PLAYER_STATUS.PREPARING : PLAYER_STATUS.ABSENT,
         wrong: 0,
         usedChoices: new Set(),
-        lastAnswerAt: null,
         errorCode: null,
         correctOrder: null, // 정답 처리 순서(같은 ms 도착도 구분)
         elapsed: null,
@@ -695,8 +700,9 @@ export class Room {
     if (!this.stats || !round.items) return null;
     const counted = [PLAYER_STATUS.READY, PLAYER_STATUS.PASSED, PLAYER_STATUS.EXHAUSTED, PLAYER_STATUS.CORRECT];
     // 답할 수 있었던 사람(도중에 끊겨도 맞힌 항목이 있으면 센다)
-    const participants = [...round.players.values()]
-      .filter((e) => counted.includes(e.status) || e.solved.size > 0)
+    const participants = [...round.players]
+      .filter(([id, e]) => (counted.includes(e.status) && !this.onlyWatched(id, e)) || e.solved.size > 0)
+      .map(([, e]) => e)
       .map((e) => ({ solved: e.solved.keys(), hint: e.hintUsed }));
     const delta = roundSongStats(round.items, participants);
     if (delta.players > 0) {
@@ -810,13 +816,14 @@ export class Room {
       this.broadcastState();
     });
     this.setTimer('deadline', this.config.goLeadMs + round.window * 1000, () => this.finishRound('timeout'));
+    this.checkAllDone(); // 답할 사람이 모두 관전 중이면 바로 공개
   }
 
   // ---------- 답 ----------
   onAnswer(player, message) {
     const entry = this.roundEntry(player, message, [ROOM_PHASE.STARTING, ROOM_PHASE.ANSWERING]);
     const round = this.round;
-    if (!entry || entry.status !== PLAYER_STATUS.READY) return;
+    if (!entry || entry.status !== PLAYER_STATUS.READY || player.spectator) return;
     const arrivedAt = this.now();
     if (arrivedAt < round.startAt) return; // 아직 아무도 소리를 못 들었다
 
@@ -831,15 +838,6 @@ export class Room {
       if (!text || text.length > this.config.maxAnswerLength) return;
       key = text;
     }
-    if (entry.lastAnswerAt != null && arrivedAt - entry.lastAnswerAt < this.config.answerCooldownMs) {
-      this.sendToPlayer(player, {
-        type: 'rateLimited',
-        roundId: round.id,
-        retryAfterMs: this.config.answerCooldownMs - (arrivedAt - entry.lastAnswerAt),
-      });
-      return;
-    }
-    entry.lastAnswerAt = arrivedAt;
     const text = easy ? round.choices[key].label : key; // 공개 때 보여 줄 답(객관식은 고른 보기)
 
     if (round.items) {
@@ -959,7 +957,7 @@ export class Room {
   onHint(player, message) {
     const entry = this.roundEntry(player, message, [ROOM_PHASE.STARTING, ROOM_PHASE.ANSWERING]);
     const round = this.round;
-    if (!entry || entry.status !== PLAYER_STATUS.READY || entry.hintUsed) return;
+    if (!entry || entry.status !== PLAYER_STATUS.READY || entry.hintUsed || player.spectator) return;
     if (this.difficulty === DIFFICULTY.EASY || this.now() < round.startAt) return;
     entry.hintUsed = true;
     // parts: 매우 어려움은 제목·가수·작품명, 그 밖에는 제목. text는 제목 초성(이전 클라이언트 호환)
@@ -970,7 +968,8 @@ export class Room {
 
   onPass(player, message) {
     const entry = this.roundEntry(player, message, [ROOM_PHASE.STARTING, ROOM_PHASE.ANSWERING]);
-    if (!entry || entry.status !== PLAYER_STATUS.READY) return;
+    // 관전 중이면 이미 패스한 것으로 본다(상태를 바꾸지 않아야 다시 플레이로 바꿨을 때 이 라운드에 답할 수 있다)
+    if (!entry || entry.status !== PLAYER_STATUS.READY || player.spectator) return;
     entry.status = PLAYER_STATUS.PASSED;
     this.afterLock(player, 'pass');
   }
@@ -981,10 +980,16 @@ export class Room {
     this.checkAllDone();
   }
 
-  /** 정답을 낼 수 있는 사람이 아무도 안 남았으면(전원 정답·포기·소진·제외) 라운드를 끝낸다 */
+  /** 정답을 낼 수 있는 사람이 아무도 안 남았으면(전원 정답·포기·소진·제외·관전) 라운드를 끝낸다 */
   checkAllDone() {
     if (this.phase !== ROOM_PHASE.STARTING && this.phase !== ROOM_PHASE.ANSWERING) return;
-    if (this.entriesOf(PLAYER_STATUS.READY).length === 0) this.finishRound('done');
+    const answering = [...this.round.players].some(([id, e]) => e.status === PLAYER_STATUS.READY && !this.players.get(id)?.spectator);
+    if (!answering) this.finishRound('done');
+  }
+
+  /** 이번 라운드를 관전만 한 사람(관전 중이고 답한 것이 없음). 모두의 답·정답률에서 뺀다 */
+  onlyWatched(id, entry) {
+    return !!this.players.get(id)?.spectator && entry.status === PLAYER_STATUS.READY && entry.answers.length === 0 && entry.solved.size === 0;
   }
 
   // ---------- 공개 ----------
@@ -1045,7 +1050,7 @@ export class Room {
     // 각자 낸 답: 공개 때만 보낸다(라운드 중에 보내면 남의 답을 베낄 수 있다). 제외된 사람은 빼고 입장 순서대로.
     // status: correct(정답)·passed(패스)·exhausted(기회 소진)·ready(시간이 끝날 때까지 답하는 중)
     const answers = [...round.players]
-      .filter(([, e]) => ![PLAYER_STATUS.ERROR, PLAYER_STATUS.TIMEOUT, PLAYER_STATUS.ABSENT, PLAYER_STATUS.PREPARING].includes(e.status))
+      .filter(([id, e]) => ![PLAYER_STATUS.ERROR, PLAYER_STATUS.TIMEOUT, PLAYER_STATUS.ABSENT, PLAYER_STATUS.PREPARING].includes(e.status) && !this.onlyWatched(id, e))
       .map(([id, e]) => ({
         playerId: id,
         nickname: this.players.get(id)?.nickname ?? null,
@@ -1086,15 +1091,28 @@ export class Room {
     this.broadcastState();
   }
 
-  /** 접속한 사람이 모두 넘기기에 투표했으면 다음으로 넘어간다. 넘어갔으면 true */
+  /**
+   * 접속한 사람이 모두 넘기기에 투표했으면 다음으로 넘어간다. 넘어갔으면 true.
+   * 관전 중인 사람은 투표한 것으로 보되, 실제로 누른 표가 하나는 있어야 한다(모두 관전 중이면 공개 시간이나 누군가의 투표까지 감상)
+   */
   checkSkipVotes() {
     const round = this.round;
     if (this.phase !== ROOM_PHASE.REVEALED || !round || round.skipVotes.size === 0) return false;
     const connected = this.connectedMembers;
-    if (connected.length === 0 || !connected.every((p) => round.skipVotes.has(p.id))) return false;
+    if (connected.length === 0 || !connected.every((p) => p.spectator || round.skipVotes.has(p.id))) return false;
     this.clearTimer('reveal');
     this.advance();
     return true;
+  }
+
+  /** 관전·플레이 전환. 어느 단계에서나 되고, 바꾼 즉시 라운드 종료·넘기기 조건을 다시 본다 */
+  onSpectate(player, message) {
+    const on = message.on === true;
+    if (player.spectator === on) return;
+    player.spectator = on;
+    this.broadcastState();
+    if (this.phase === ROOM_PHASE.STARTING || this.phase === ROOM_PHASE.ANSWERING) this.checkAllDone();
+    else if (this.phase === ROOM_PHASE.REVEALED) this.checkSkipVotes();
   }
 
   /** 이모지 리액션: 정답 공개 중에만, 목록에 있는 이모지만, 한 사람당 reactionCooldownMs 간격 */

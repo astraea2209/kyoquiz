@@ -766,6 +766,8 @@ textarea { min-height: 100px; margin: 8px 0; resize: vertical; }
 .chip.st-hint { background: var(--warn-soft); color: var(--warn); }
 .chip.st-progress { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .chip.st-off { background: transparent; border: 1px dashed #4a4f62; }
+.chip.st-watch { background: #2f3550; color: #b9c3ff; }
+.spectate-btn.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .settings fieldset:disabled { opacity: 0.55; }
 .settings fieldset[hidden] { display: none; }
 .settings fieldset:disabled span { cursor: default; }

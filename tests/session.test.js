@@ -19,9 +19,14 @@ function setup() {
     close: () => sent.push({ type: '__close' }),
   };
   const playbackCalls = [];
+  const videoEnd = new Set();
   const playback = {
     handleMessage: (m) => playbackCalls.push(m.type),
     stop: () => playbackCalls.push('stop'),
+    onVideoEnd: (fn) => {
+      videoEnd.add(fn);
+      return () => videoEnd.delete(fn);
+    },
   };
   const session = new OnlineSession({ connection, playback, clock });
   const events = { notice: [], error: [], change: 0 };
@@ -34,6 +39,7 @@ function setup() {
     playbackCalls,
     events,
     receive: (m) => [...handlers.message].forEach((fn) => fn(m)),
+    videoEnded: () => [...videoEnd].forEach((fn) => fn(3)),
     setNow: (t) => {
       now = t;
     },
@@ -189,13 +195,6 @@ test('객관식 선택: 틀린 보기는 다시 못 고르고, 패스 전송', (
   assert.deepEqual(env.sent.at(-1), { type: 'pass', roundId: 3 });
 });
 
-test('rateLimited는 피드백으로 표시', () => {
-  const env = setup();
-  inRound(env);
-  env.receive({ type: 'rateLimited', roundId: 3, retryAfterMs: 400 });
-  assert.equal(env.session.feedback, 'rate');
-});
-
 test('남은 시간과 진행률: 시작 전에는 창 전체, 시작 뒤 줄어든다', () => {
   const env = setup();
   inRound(env);
@@ -319,4 +318,41 @@ test('리액션: 공개 중에만, 목록의 이모지만, 간격을 두고 보�
   env.receive({ type: 'reaction', playerId: 'p1', emoji: '🔥', at: 1 });
   env.receive({ type: 'reaction', playerId: 'p1', emoji: '<script>', at: 2 });
   assert.deepEqual(got, [{ playerId: 'p1', emoji: '🔥' }]);
+});
+
+test('관전: 답·힌트·패스를 막고, 전환 메시지를 보낸다', () => {
+  const env = setup();
+  inRound(env);
+  env.setNow(env.now() + 4000);
+  assert.equal(env.session.canAnswer, true);
+  env.receive(roomState('answering', [player('p1', { status: 'ready' }), player('p2', { status: 'ready', spectator: true })]));
+  assert.equal(env.session.spectating, true);
+  assert.equal(env.session.canAnswer, false);
+  assert.equal(env.session.canHint, false);
+  assert.equal(env.session.pass(), false);
+  assert.equal(env.session.submitText('답'), false);
+  env.session.setSpectator(false);
+  assert.deepEqual(env.sent.at(-1), { type: 'spectate', on: false });
+  env.receive(roomState('answering', [player('p1', { status: 'ready' }), player('p2', { status: 'ready', spectator: false })]));
+  assert.equal(env.session.canAnswer, true); // 진행 중인 라운드에서 바로 답할 수 있다
+});
+
+test('영상 끝 자동 넘기기: 공개 중 영상이 끝나면 넘기기 투표(한 번만)', () => {
+  const env = setup();
+  inRound(env);
+  env.videoEnded(); // 공개 전에는 보내지 않는다
+  assert.equal(env.sent.filter((m) => m.type === 'skip').length, 0);
+  inReveal(env);
+  env.videoEnded();
+  env.videoEnded();
+  assert.deepEqual(env.sent.filter((m) => m.type === 'skip'), [{ type: 'skip', roundId: 3 }]);
+});
+
+test('영상 끝 자동 넘기기: 관전 중이면 버튼은 눌린 상태지만 영상이 끝나면 실제 표를 보낸다', () => {
+  const env = setup();
+  inReveal(env, [player('p1', { skip: true, spectator: true }), player('p2', { skip: true, spectator: true })]);
+  assert.equal(env.session.skipVotes().mine, true);
+  assert.equal(env.session.skip(), false); // 직접 누르는 것은 필요 없다
+  env.videoEnded();
+  assert.deepEqual(env.sent.filter((m) => m.type === 'skip'), [{ type: 'skip', roundId: 3 }]);
 });

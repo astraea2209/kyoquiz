@@ -102,7 +102,7 @@
   - 화면에서 `song.anime`은 없을 수 있으니 `?.`로 읽는다. `duration`이 있으면 게임이 길이 측정용 음소거 로드를 건너뛴다
 - `tools/check-songs.mjs`: songs.json 점검(oEmbed로 존재·임베드 가능 여부와 채널명, watch 페이지 `lengthSeconds`로 길이, id·videoId 중복). 순수 함수는 export해 `tests/checkSongs.test.js`에서 네트워크 없이 테스트. `formatSongsJson`은 merge-songs도 쓴다
 - `tools/merge-songs.mjs`: 곡 JSON 합치기(`mergeSongLists(base, sources, {update})`, `updateSong`, `orderSongFields`, `diffFields`)
-- `tests/`: 단위 테스트 파일 25개와 도우미(`helpers.js` 가짜 플레이어·시계, `fakeTimers.js` 시계와 연동된 타이머, `roomHelpers.js` 가짜 소켓 방 환경)
+- `tests/`: 단위 테스트 파일 26개와 도우미(`helpers.js` 가짜 플레이어·시계, `fakeTimers.js` 시계와 연동된 타이머, `roomHelpers.js` 가짜 소켓 방 환경)
 
 ### 친구와 대결(멀티플레이)
 
@@ -146,9 +146,11 @@
 - 라운드는 첫 정답에 끝나지 않는다. 전원이 정답·패스·오답 소진(또는 제외)되거나 답변 시간이 끝날 때 공개. 정답자는 각자 도착 시간에 따른 속도 점수(`scoreMulti`, +50% 속도 보너스), 점수는 공개 때 반영
 - 매우 어려움: 항목 점수의 기본 점수는 각자 맞힌 시점의 속도 점수. 전부 맞혀야 '정답'으로 잠기고 정답 수에 들어간다. 일부만 맞힌 사람도 공개 때 그 점수를 받는다. 다른 사람에게는 맞힌 개수만 보인다(순위판 칩 `1/3`)
 - 힌트: 초성은 본인에게만, 다른 사람에게는 순위판 칩 `힌트`만
-- 정답 공개: `N초 뒤 다음 라운드` 카운트다운, 넘기기 투표 `다음으로 (1/3)`(접속한 전원이 누르면 바로 다음, 마지막 라운드면 `결과 보기`), 리액션 8개(한 사람당 0.4초 간격, 영상 위로 이름과 함께 떠오름, 공개 중에만, 기록 안 함)
+- 정답 공개: `N초 뒤 다음 라운드` 카운트다운, 넘기기 투표 `다음으로 (1/3)`(접속한 전원이 누르면 바로 다음, 마지막 라운드면 `결과 보기`. 공개 중 영상이 끝까지 재생되면 그 사람의 표가 자동으로 들어감(대결만, 개인전은 안 함, 사용자 결정)), 리액션 8개(한 사람당 0.4초 간격, 영상 위로 이름과 함께 떠오름, 공개 중에만, 기록 안 함)
 - 모두의 답(사용자 결정 B안, 2026-12-02): 공개 카드에 사람마다 그 라운드에 낸 답을 낸 순서대로 칩으로(정답 초록, 오답 빨강(취소선 없음, 사용자 결정), 매우 어려움은 맞힌 항목 이름 `리사 · 가수`, 이미 맞힌 항목 회색, 패스 점선, 아무것도 안 냈으면 `입력 없음`, 힌트 주황). 낸 시각은 보여 주지 않는다(사용자 결정). 쉬움은 고른 보기의 곡 제목. 재생 오류·준비 지연·쉬는 중으로 제외된 사람은 빠진다. 공개 때만 보내므로 라운드 중에 남의 답은 안 보인다. 라운드별 기록(결과 화면)에는 넣지 않음
 - 채팅: 대기실·게임·순위 화면에서 같은 패널. 준비·시작 대기·답변 중에는 정답이 든 글(`revealsAnswer`)을 막고 본인에게 안내(입력칸에 글 복원). 0.5초 간격 제한, 100자. 😀 버튼으로 그림 이모지(정답 검사 없음). 재접속하면 최근 50개를 받는다
+- 관전(사용자 요청): 대기실·게임 화면 머리줄의 `👀 관전하기`/`🎮 플레이하기`로 언제든 전환(한 판 더·재접속해도 유지). 관전 중에는 소리는 똑같이 듣고 답·힌트·패스는 막히며, 라운드 종료에서는 패스한 사람, 넘기기 투표에서는 투표한 사람으로 센다(사용자 결정: 둘 다). 단, 넘기기는 실제로 누른 표가 하나는 있어야 해서 모두 관전 중이면 공개 시간이나 누군가의 영상 끝까지 감상. 모두 관전 중이면 시작 신호 때 바로 공개. 라운드 중 플레이로 바꾸면 아직 답할 수 있는 상태(`ready`)면 그 라운드에 바로 답한다. 관전한 라운드는 0점, 점수는 유지되고 최종 순위에 그대로(사용자 결정). 관전만 한 사람(답한 것 없음)은 모두의 답·정답률에서 빠진다. 순위판·참가자 목록에 `관전` 칩
+- 답 간격 제한 없음(예전 1초 쿨다운과 `너무 빨라요` 안내는 사용자 요청으로 지움). 도배는 `RoomHost`의 메시지 빈도 제한(40개/5초)만 막는다
 - 플레이어 색: 채팅 이름·참가자 목록·순위판 이름. 순위판 칩: 정답 초록, 패스 회색, 기회 소진 빨강, 힌트 주황, 매우 어려움 진행 파랑, 재생 오류·준비 지연·쉬는 중·연결 끊김은 점선 테두리
 - 게임 중 입장: 시작한 방에도 최대 인원까지 들어올 수 있다. 진행 중인 라운드는 `쉬는 중`(`다음 라운드부터 함께해요`), 다음 `prepare`부터 0점으로 합류, 최종 순위에 들어간다. 기존 참가자에게 알림. 방장이 끊긴 채면 접속한 사람으로 방장을 다시 정한다
 - 곡별 정답률(매우 어려움만): 서버가 준비 때 그 곡 기록을 읽어 두고 공개 때 이번 라운드를 더한 누적값을 보낸다. 항목 칸마다 `정답률 40%`(마우스를 올리면 `지금까지 N명 중 M명`), 공개 카드에 `정답률 누적 N명 · 전부 맞힘 X%`. 답할 수 있었던 사람만 센다(재생 오류·준비 지연·쉬는 중 제외, 도중에 끊겨도 맞힌 항목이 있으면 셈). 같은 사람이 같은 곡을 여러 번 풀면 그때마다 센다. 개인전·다른 난이도는 기록하지 않음
@@ -203,22 +205,24 @@
 
 ## 대결 프로토콜
 
-- 클라이언트 → 서버: `join/settings/start/ready/answer/pass/hint/playerError/chat/skip/react/ping/leave`
-- 서버 → 클라이언트: `joined/state/prepare/go/locked/answerResult/rateLimited/reveal/gameOver/notice/error/pong/kicked/hint/chat/chatLog/chatBlocked/reaction`. 기획서의 메시지 표에 없던 `joined`(토큰 전달), `answerResult`(본인에게만), `rateLimited`, `notice`, `pong`, `kicked`, `leave`를 추가했다
+- 클라이언트 → 서버: `join/settings/start/ready/answer/pass/hint/playerError/chat/skip/react/spectate/ping/leave`
+- 서버 → 클라이언트: `joined/state/prepare/go/locked/answerResult/reveal/gameOver/notice/error/pong/kicked/hint/chat/chatLog/chatBlocked/reaction`. 기획서의 메시지 표에 없던 `joined`(토큰 전달), `answerResult`(본인에게만), `notice`, `pong`, `kicked`, `leave`를 추가했다
 - 설정: `mode, clipLength, rounds, difficulty, answerTime, fullTime, revealTime`
 - 정답: 맞힌 사람에게만 `answerResult {correct: true, points, elapsed, order}`, 모두에게 `locked {reason: 'correct'}`, 상태 `correct`
 - `reveal`·`gameOver.history`: `correctPlayers [{playerId, nickname, elapsed, points, hint}]`(처리 순서), `reason: 'done'|'timeout'`, `segmentStart`. `reveal`에는 다음 곡 cue용 `nextVideoId`, 다음으로 넘어가는 서버 시각 `nextAt`
 - 매우 어려움: `prepare.items`(항목 키 배열, 아니면 null)·`prepare.attempts`, 상태 스냅샷 플레이어 `solved`(맞힌 개수, 아니면 null). 항목을 맞히면 본인에게 `answerResult {correct: true, items, itemPoints, points, total, bonus, complete, elapsed, order}`(complete일 때만 `locked`), 이미 맞힌 항목만 내면 `answerResult {correct: false, already, attemptsLeft}`. `reveal`·`history`에 `items`와 `partialPlayers [{playerId, nickname, points, solved, hint}]`, `correctPlayers`에 `solved`, `reveal.song.artist`
 - 힌트: `hint {roundId}` → 본인에게 `hint {roundId, text, parts [{key, text}]}`, 상태 스냅샷 플레이어 `hint`(이번 라운드 사용 여부, 게임 밖이면 null)
 - 채팅: `chat {text}`(100자, 공백 정리) 또는 `chat {sticker}` → 모두에게 `chat {id, playerId, nickname, text, sticker?, at}`. 입장·재접속한 연결에 `chatLog {messages}`(최근 50개, `ROOM_CONFIG.chatLogSize`). 보낸 사람에게만 `chatBlocked {reason: 'answer'|'rate'}`(막힌 채팅은 쿨다운에 넣지 않음). 클라이언트는 모르는 이모지만 있는 채팅을 건너뛴다
-- 넘기기·리액션: `skip {roundId}`(공개 중 한 표), 상태 스냅샷 플레이어 `skip`(공개 중 투표 여부, 아니면 null). `react {emoji}` → 모두에게 `reaction {playerId, emoji, at}`(목록 밖 이모지·0.4초 안의 재전송은 버림)
-- 모두의 답: `reveal.answers [{playerId, nickname, status, hint, list: [{text, result: 'correct'|'wrong'|'already', items?}]}]`(입장 순서, 제외된 사람 빼고, `status`는 `correct`·`passed`·`exhausted`·`ready`(시간이 끝날 때까지 답하던 사람)). 서버는 라운드 중 각자 낸 답을 `entry.answers`에 한 사람당 `ROOM_CONFIG.maxRecordedAnswers`(12)개까지 남기고 공개 때만 보낸다. 쿨다운에 걸린 답·빈 답은 남기지 않음. `history`·`gameOver`에는 넣지 않는다
+- 관전: `spectate {on: boolean}`(어느 단계에서나), 상태 스냅샷 플레이어 `spectator`. 관전 중 `answer`·`hint`·`pass`는 무시
+- 넘기기·리액션: `skip {roundId}`(공개 중 한 표), 상태 스냅샷 플레이어 `skip`(공개 중 투표 여부(관전 중이면 true), 아니면 null). `react {emoji}` → 모두에게 `reaction {playerId, emoji, at}`(목록 밖 이모지·0.4초 안의 재전송은 버림)
+- 모두의 답: `reveal.answers [{playerId, nickname, status, hint, list: [{text, result: 'correct'|'wrong'|'already', items?}]}]`(입장 순서, 제외된 사람 빼고, `status`는 `correct`·`passed`·`exhausted`·`ready`(시간이 끝날 때까지 답하던 사람)). 서버는 라운드 중 각자 낸 답을 `entry.answers`에 한 사람당 `ROOM_CONFIG.maxRecordedAnswers`(12)개까지 남기고 공개 때만 보낸다. 빈 답은 남기지 않음. 관전만 한 사람은 빠짐. `history`·`gameOver`에는 넣지 않는다
 - 정답률: 매우 어려움 `reveal.stats {players, complete, hint, items}`(이번 라운드 포함 누적, 기록을 못 읽었으면 필드 없음). `history`·`gameOver`에는 넣지 않는다
 - `gameOver.reason`: `complete`, `no-playable`, `not-enough-players`, `playback-failed`
 
 ## 검증 현황
 
-- 단위 테스트 334개 통과, 모든 JS 파일 `node --check` 통과(2026-12-02)
+- 단위 테스트 348개 통과, 모든 JS 파일 `node --check` 통과(2026-12-03)
+- 관전·영상 끝 자동 넘기기(2026-12-03, 로컬 `wrangler dev` + 브라우저 1탭(방장) + Node 손님 1명, 전체듣기, 1400×900): 대기실 관전 전환·칩, 관전 중 오버레이·피드백 문구와 입력 잠금, 손님 패스만으로 공개(모두의 답에 방장 없음), 넘기기 버튼 `관전 중 · 자동으로 넘김 (1/2)`, 라운드 중 플레이로 바꿔 바로 오답 제출, 영상을 끝으로 옮겨(`seekTo`) 관전자·플레이어 모두 자동 투표, 손님이 공개 중 관전으로 바꾸자 바로 다음 라운드. 답 간격 제한 삭제는 단위 테스트로만. main push·서버 배포 안 함
 - 모두의 답(2026-12-02, 로컬 `wrangler dev` + 브라우저 1탭 + Node 손님 2명, 1400×900): 공개 카드에 방장 `귀멸의 칼날`·`홍련화`(오답)·패스·힌트, 손님 2명 오답 칩, 결과 배지는 제목 줄, 카드 아래 끝 889px로 화면 안. 정답(초록) 칩·매우 어려움 항목 이름·쉬움 보기 이름은 단위 테스트로만 확인. 4명 이상이거나 답이 많으면 카드가 화면 아래로 넘칠 수 있다(목록은 9.6em까지만 늘고 그 안에서 스크롤). main push와 서버 배포함(2026-12-02, 버전 832e494b): 배포 서버에 Node WebSocket 2명으로 전체듣기 1라운드(방장 오답 2개 뒤 패스, 손님 패스) → `reveal.answers`에 둘 다 `passed`와 방장 오답 2개, 공개 전에는 손님에게 방장 답이 안 감. 공개 페이지에 `js/online/answers.js`·새 `js/online/ui.js`·`css/style.css` 반영 확인(공개 페이지에서 실제 대결은 안 해 봄)
 - `merge-songs --update`: songs.json 복사본과 가짜 친구 파일(별칭 추가·종류 변경·길이 빠짐)로 실행해 바뀐 3줄만 고쳐지고 길이는 그대로인 것 확인. 실제 친구 파일로는 아직 안 돌려 봄
 - 실제 YouTube(데스크톱 Chromium): 0초 소리 누출 없음(infoDelivery로 확인, 3초 구간은 약 3.1초 재생), 공개 전까지 오버레이가 무대 전체를 가림, controls=0이라 제목 표시줄 안 보임, 존재하지 않는 videoId의 오류 150 처리(첫 곡·cue해 둔 곡 모두), 볼륨 슬라이더와 `getVolume()` 일치, 실제 재생과 소리·영상(사용자 확인)
@@ -231,6 +235,7 @@
 ### 확인하지 못함
 
 - 모바일 전체(iOS Safari는 JS 볼륨 조절을 무시함, unMute 후 소리, 자동 진행), 카카오톡 인앱 브라우저, 백그라운드 탭
+- 관전: 랜덤듣기·매우 어려움에서 관전, 손님 2명 이상, 영상이 자연스럽게 끝까지 재생된 경우(seekTo로만 확인), 배포 서버
 - 대결: 시작 신호 소리 시각 오차(브라우저 2개 이상에서 infoDelivery로 측정 필요), 랜덤듣기·쉬움 화면, 재접속 배너(`연결이 끊겼어요`), 매우 어려움 힌트 화면, 게임 중 입장 뒤 실제 재생으로 답하기(앱 내장 브라우저는 임베드가 대부분 오류 150), 정답률 누적 표시(단위 테스트만), 재접속 때 `chatLog`(단위 테스트만), 곡 교체 횟수 제한(단위 테스트만)
 - 화면: 작품 없는 곡의 공개·결과 표시와 가수 표시를 실제 게임에서 눈으로, 1280×720에서 개인전 피드백 줄이 몇 px 잘리고 매우 어려움 남은 기회 줄이 13px 걸침, 좁은 화면 한 단 배치, 입력칸 포커스 테두리, 리액션 애니메이션(앱 내장 브라우저는 시계가 느림)
 - 재생: 15초 구간이 끝나 멈추는 것(단위 테스트만), 다시 듣기 링크가 그 위치부터 재생되는지, 영상이 끝까지 재생된 뒤 추천 영상 화면, 오류 101·150 중 "임베드 금지" 영상의 실제 동작, oEmbed 200이지만 임베드가 막힌 영상(스크립트로 못 잡음), 친구 곡 대부분의 실제 임베드 재생

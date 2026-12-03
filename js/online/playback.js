@@ -3,7 +3,7 @@
 // 서버 메시지에 맞춰 영상 재생만 맡는다.
 //   prepare : 음소거로 불러 구간 위치에 맞춘 뒤 멈추고 ready를 보고한다(소리는 한 번도 나지 않는다)
 //   go      : 서버 시각 startAt에 unMute + play
-//   reveal  : 영상을 보여 주고 소리를 켠다. 다음 곡은 다른 플레이어에 cue
+//   reveal  : 영상을 보여 주고 소리를 켠다. 다음 곡은 다른 플레이어에 cue. 공개 중 영상이 끝까지 재생되면 onVideoEnd 알림
 // 플레이어 인터페이스는 js/game.js 맨 위 주석과 같다(load/cue/play/pause/seek/getCurrentTime/mute/unMute/
 // onStateChange/onError). 플레이어 2개를 라운드마다 번갈아 쓴다(공개 중인 영상을 다음 곡 cue가 지우지 않게).
 // 모든 메시지는 roundId가 현재 라운드와 다르면 무시한다.
@@ -64,6 +64,8 @@ export class OnlinePlayback {
     this.goTimerId = null;
     this.startAt = null;
     this.listeners = new Set();
+    this.endListeners = new Set();
+    this.endedRoundId = null; // 공개 중 영상 끝을 알린 라운드(한 라운드에 한 번만)
 
     this.unsubscribers = [];
     players.forEach((player, index) => {
@@ -82,6 +84,12 @@ export class OnlinePlayback {
   onChange(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
+  }
+
+  /** 정답 공개 중 영상이 끝까지 재생됐을 때 fn(roundId). 구독 해제 함수를 돌려준다 */
+  onVideoEnd(fn) {
+    this.endListeners.add(fn);
+    return () => this.endListeners.delete(fn);
   }
 
   setStage(stage) {
@@ -210,6 +218,7 @@ export class OnlinePlayback {
     for (const off of this.unsubscribers) if (typeof off === 'function') off();
     this.unsubscribers = [];
     this.listeners.clear();
+    this.endListeners.clear();
   }
 
   // ---------- 플레이어 이벤트 ----------
@@ -217,6 +226,10 @@ export class OnlinePlayback {
     this.states[index] = state;
     if (index !== this.active) return;
     if (this.stage === PLAYBACK_STAGE.PREPARING && state === PLAYER_STATE.PLAYING) this.tick();
+    if (this.stage === PLAYBACK_STAGE.REVEALED && state === PLAYER_STATE.ENDED && this.endedRoundId !== this.roundId) {
+      this.endedRoundId = this.roundId;
+      for (const fn of [...this.endListeners]) fn(this.roundId);
+    }
   }
 
   handleError(index, code) {

@@ -258,3 +258,20 @@ test('stop: 모두 멈추고 대기 상태로', () => {
   env.playback.go({ roundId: 1, startAt: env.clock.serverNow() });
   assert.equal(env.playback.stage, PLAYBACK_STAGE.IDLE);
 });
+
+test('공개 중 영상이 끝나면 onVideoEnd를 라운드당 한 번 알린다(공개 전·다른 칸은 무시)', () => {
+  const env = setup();
+  const ended = [];
+  env.playback.onVideoEnd((roundId) => ended.push(roundId));
+  env.playback.prepare(prepareMsg());
+  reachStart(env);
+  env.playback.go({ roundId: 1, startAt: env.clock.serverNow() });
+  env.players[0].emitState(PLAYER_STATE.ENDED); // 공개 전
+  assert.deepEqual(ended, []);
+  env.playback.reveal({ roundId: 1, nextVideoId: 'vid00000002' });
+  env.players[1].emitState(PLAYER_STATE.ENDED); // cue해 둔 다음 칸
+  assert.deepEqual(ended, []);
+  env.players[0].emitState(PLAYER_STATE.ENDED);
+  env.players[0].emitState(PLAYER_STATE.ENDED);
+  assert.deepEqual(ended, [1]);
+});
